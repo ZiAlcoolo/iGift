@@ -1,34 +1,248 @@
-<!doctype html><html lang="fr"><head><meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<link rel="manifest" href="manifest.json"><meta name="theme-color" content="#0e6b5e"><title>Cadeaux</title>
-<style>
-:root{--bg:#edf0f5;--card:#fff;--ink:#18202e;--mut:#66708a;--acc:#0e6b5e;--line:#d9dfea;--c0:#dde3ee;--c1:#cfe9e2;--c2:#f3d9de}
-@media(prefers-color-scheme:dark){:root{--bg:#131925;--card:#1c2433;--ink:#e8ecf4;--mut:#8f9ab3;--acc:#4fc3ae;--line:#2b364a;--c0:#2b364a;--c1:#1d4a43;--c2:#5a2a35}}
-*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.4 system-ui,sans-serif;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
-main{max-width:560px;margin:auto;padding:12px 14px 40px}
-header{display:flex;align-items:center;gap:8px;margin-bottom:10px}h1{font-size:1.35rem;margin:0;flex:1}h2{margin:.2em 0}
-button{font:inherit;border:0;border-radius:10px;padding:8px 12px;background:var(--acc);color:var(--bg);cursor:pointer}
-button.g{background:transparent;color:var(--mut);padding:6px 8px}
-input,textarea{font:inherit;width:100%;padding:10px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink)}
-input:focus,textarea:focus,button:focus-visible{outline:2px solid var(--acc);outline-offset:1px}
-.l{list-style:none;margin:10px 0;padding:0;background:var(--card);border-radius:14px}
-.l li{display:flex;align-items:center;gap:8px;padding:12px 14px;border-bottom:1px solid var(--line)}.l li:last-child{border:0}
-.l .t{flex:1}.m{color:var(--mut);font-size:.85rem}.col{flex-direction:column;align-items:stretch!important}
-.chip{border-radius:99px;padding:3px 10px;font-size:.8rem;color:var(--ink)}
-.a{background:var(--card);border-radius:14px;padding:2px 16px 14px}.a h3{margin:1.1em 0 .2em;font-size:1rem}.a p{margin:.2em 0}
-#nav{margin:0 0 10px}#nav button{flex:1;background:var(--card);color:var(--mut)}#nav button.on{background:var(--acc);color:var(--bg)}
-.pc{background:var(--card);color:var(--ink);border:1px solid var(--line)}.pc.on{background:var(--acc);color:var(--bg);border-color:var(--acc)}.pos{color:var(--acc)}.neg{color:#c8344b}.wrap{flex-wrap:wrap}
-.f{display:flex;gap:6px;margin-top:6px}.f input:first-child{flex:0 0 35%}
-#d{width:10px;height:10px;border-radius:50%;background:var(--mut)}#d.ok{background:var(--acc)}#d.er{background:#c8344b}
-</style></head><body><main><header><h1 id="h">Cadeaux</h1><span id="d" title="Synchronisation"></span><button class="g" id="ai">Aide</button><button class="g" id="sh" hidden>Lien</button></header><nav class="f" id="nav" hidden><button data-t="c">Cadeaux</button><button data-t="r">Remboursements</button><button data-t="o">Occasions</button></nav><div id="v"></div></main>
-<script>
-const API='COLLER_ICI_URL_EXEC_APPS_SCRIPT';
-const ST=['Idée','Acheté','Offert'],CH=['var(--c0)','var(--c1)','var(--c2)'];
-const $=s=>document.querySelector(s),uid=()=>crypto.randomUUID();
-const db=new Promise(r=>{const q=indexedDB.open('cadeaux',1);q.onupgradeneeded=()=>q.result.createObjectStore('kv');q.onsuccess=()=>r(q.result)});
-const kv=async(m,k,v)=>{const d=await db;return new Promise(r=>{const o=d.transaction('kv',m==='get'?'readonly':'readwrite').objectStore('kv');const q=m==='get'?o.get(k):o.put(v,k);q.onsuccess=()=>r(q.result)})};
-let S={cfg:null,rows:{Personnes:{},Idees:{},Remboursements:{},Occasions:{}},since:0},V=null,arch=false,busy=false,H=false,T='c',rarch=false,F={m:'',p:null,s:'dm',mo:'',sp:false,ps:[]},SH=null;
-const AIDE=`<div class="a"><h3>Comment ça marche</h3><p>Tes données sont stockées sur l’appareil : l’app s’ouvre instantanément et fonctionne sans réseau. Dès que la connexion revient, elle se synchronise avec ton Google Sheet en arrière-plan.</p>
+<!doctype html>
+<html lang="fr">
+
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <link rel="manifest" href="manifest.json">
+  <meta name="theme-color" content="#0e6b5e">
+  <title>Cadeaux</title>
+  <style>
+    :root {
+      --bg: #edf0f5;
+      --card: #fff;
+      --ink: #18202e;
+      --mut: #66708a;
+      --acc: #0e6b5e;
+      --line: #d9dfea;
+      --c0: #dde3ee;
+      --c1: #cfe9e2;
+      --c2: #f3d9de
+    }
+
+    @media(prefers-color-scheme:dark) {
+      :root {
+        --bg: #131925;
+        --card: #1c2433;
+        --ink: #e8ecf4;
+        --mut: #8f9ab3;
+        --acc: #4fc3ae;
+        --line: #2b364a;
+        --c0: #2b364a;
+        --c1: #1d4a43;
+        --c2: #5a2a35
+      }
+    }
+
+    * {
+      box-sizing: border-box
+    }
+
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--ink);
+      font: 16px/1.4 system-ui, sans-serif;
+      padding: env(safe-area-inset-top) 0 env(safe-area-inset-bottom)
+    }
+
+    main {
+      max-width: 560px;
+      margin: auto;
+      padding: 12px 14px 40px
+    }
+
+    header {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 10px
+    }
+
+    h1 {
+      font-size: 1.35rem;
+      margin: 0;
+      flex: 1
+    }
+
+    h2 {
+      margin: .2em 0
+    }
+
+    button {
+      font: inherit;
+      border: 0;
+      border-radius: 10px;
+      padding: 8px 12px;
+      background: var(--acc);
+      color: var(--bg);
+      cursor: pointer
+    }
+
+    button.g {
+      background: transparent;
+      color: var(--mut);
+      padding: 6px 8px
+    }
+
+    input,
+    textarea {
+      font: inherit;
+      width: 100%;
+      padding: 10px;
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      background: var(--card);
+      color: var(--ink)
+    }
+
+    input:focus,
+    textarea:focus,
+    button:focus-visible {
+      outline: 2px solid var(--acc);
+      outline-offset: 1px
+    }
+
+    .l {
+      list-style: none;
+      margin: 10px 0;
+      padding: 0;
+      background: var(--card);
+      border-radius: 14px
+    }
+
+    .l li {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 12px 14px;
+      border-bottom: 1px solid var(--line)
+    }
+
+    .l li:last-child {
+      border: 0
+    }
+
+    .l .t {
+      flex: 1
+    }
+
+    .m {
+      color: var(--mut);
+      font-size: .85rem
+    }
+
+    .col {
+      flex-direction: column;
+      align-items: stretch !important
+    }
+
+    .chip {
+      border-radius: 99px;
+      padding: 3px 10px;
+      font-size: .8rem;
+      color: var(--ink)
+    }
+
+    .a {
+      background: var(--card);
+      border-radius: 14px;
+      padding: 2px 16px 14px
+    }
+
+    .a h3 {
+      margin: 1.1em 0 .2em;
+      font-size: 1rem
+    }
+
+    .a p {
+      margin: .2em 0
+    }
+
+    #nav {
+      margin: 0 0 10px
+    }
+
+    #nav button {
+      flex: 1;
+      background: var(--card);
+      color: var(--mut)
+    }
+
+    #nav button.on {
+      background: var(--acc);
+      color: var(--bg)
+    }
+
+    .pc {
+      background: var(--card);
+      color: var(--ink);
+      border: 1px solid var(--line)
+    }
+
+    .pc.on {
+      background: var(--acc);
+      color: var(--bg);
+      border-color: var(--acc)
+    }
+
+    .pos {
+      color: var(--acc)
+    }
+
+    .neg {
+      color: #c8344b
+    }
+
+    .wrap {
+      flex-wrap: wrap
+    }
+
+    .f {
+      display: flex;
+      gap: 6px;
+      margin-top: 6px
+    }
+
+    .f input:first-child {
+      flex: 0 0 35%
+    }
+
+    #d {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: var(--mut)
+    }
+
+    #d.ok {
+      background: var(--acc)
+    }
+
+    #d.er {
+      background: #c8344b
+    }
+  </style>
+</head>
+
+<body>
+  <main>
+    <header>
+      <h1 id="h">Cadeaux</h1><span id="d" title="Synchronisation"></span><button class="g" id="ai">Aide</button><button
+        class="g" id="sh" hidden>Lien</button>
+    </header>
+    <nav class="f" id="nav" hidden><button data-t="c">Cadeaux</button><button data-t="r">Remboursements</button><button
+        data-t="o">Occasions</button></nav>
+    <div id="v"></div>
+  </main>
+  <script>
+    const API = 'https://script.google.com/macros/s/AKfycbxcB1Bqby4179K6onCiiyLWBTWBin3z_14YRP3hCMV-NSOV4dVGNMCxwsDPxaVElnA/exec';
+    const ST = ['Idée', 'Acheté', 'Offert'], CH = ['var(--c0)', 'var(--c1)', 'var(--c2)'];
+    const $ = s => document.querySelector(s), uid = () => crypto.randomUUID();
+    const db = new Promise(r => { const q = indexedDB.open('cadeaux', 1); q.onupgradeneeded = () => q.result.createObjectStore('kv'); q.onsuccess = () => r(q.result) });
+    const kv = async (m, k, v) => { const d = await db; return new Promise(r => { const o = d.transaction('kv', m === 'get' ? 'readonly' : 'readwrite').objectStore('kv'); const q = m === 'get' ? o.get(k) : o.put(v, k); q.onsuccess = () => r(q.result) }) };
+    let S = { cfg: null, rows: { Personnes: {}, Idees: {}, Remboursements: {}, Occasions: {} }, since: 0 }, V = null, arch = false, busy = false, H = false, T = 'c', rarch = false, F = { m: '', p: null, s: 'dm', mo: '', sp: false, ps: [] }, SH = null;
+    const AIDE = `<div class="a"><h3>Comment ça marche</h3><p>Tes données sont stockées sur l’appareil : l’app s’ouvre instantanément et fonctionne sans réseau. Dès que la connexion revient, elle se synchronise avec ton Google Sheet en arrière-plan.</p>
 <h3>Le point de synchronisation</h3><p>Vert : à jour. Rouge : la dernière synchro a échoué (tes modifications restent sur l’appareil et seront renvoyées). Gris : pas encore synchronisé.</p>
 <h3>Personnes, idées, statuts</h3><p>Une fiche par personne, avec ses notes et ses idées. Le chip d’une idée passe d’Idée à Acheté puis Offert en le touchant ; les idées offertes sont archivées (bouton « Voir l’archive »).</p>
 <h3>Champs personnalisés</h3><p>« + champ » ajoute un champ (prix, lien, taille…) uniquement sur la fiche ou l’idée concernée.</p>
@@ -41,191 +255,225 @@ const AIDE=`<div class="a"><h3>Comment ça marche</h3><p>Tes données sont stock
 <h3>Ajout rapide et liens</h3><p>Depuis une autre app, « Partager » vers Cadeaux (sur Android, une fois l’app installée) puis choisis la personne. Coller un lien dans « Ajouter une idée » fait la même chose : le titre, l’image et le prix sont récupérés en arrière-plan quand tu es connecté.</p>
 <h3>Autre appareil</h3><p>Le bouton « Lien » partage un lien de configuration contenant l’adresse du Sheet et le jeton. Ouvre-le sur l’autre appareil pour le connecter. Ne le partage qu’avec toi-même.</p>
 <h3>Conflits</h3><p>Si une même ligne est modifiée sur deux appareils, la modification la plus récente gagne.</p></div>`;
-const save=()=>kv('set','state',S);
-const live=t=>Object.values(S.rows[t]).filter(o=>!o.deleted);
-function put(t,o){o.updatedAt=Date.now();o.dirty=1;S.rows[t][o.id]=o;save();render();sync()}
-const del=(t,o)=>confirm('Supprimer ?')&&put(t,{...o,deleted:1});
-const dot=c=>$('#d').className=c;
-async function call(b){const r=await(await fetch(API,{method:'POST',body:JSON.stringify(b)})).json();if(r.error)throw r.error;return r}
-async function sync(){
-  if(!S.cfg||busy||!navigator.onLine)return;busy=true;
-  try{
-    const ch=[];for(const t in S.rows)for(const o of Object.values(S.rows[t]))if(o.dirty){const{dirty,...row}=o;ch.push({t,row:{...row,champs:JSON.stringify(row.champs||[])}})}
-    const r=await call({action:'sync',sheet:S.cfg.u,token:S.cfg.t,since:S.since,changes:ch});
-    ch.forEach(c=>{const o=S.rows[c.t][c.row.id];if(o&&o.updatedAt===c.row.updatedAt)delete o.dirty});
-    for(const t in r.rows)r.rows[t].forEach(n=>{
-      const o=S.rows[t][n.id];S.since=Math.max(S.since,n.updatedAt);
-      if(o&&o.dirty&&o.updatedAt>=n.updatedAt)return;
-      try{n.champs=JSON.parse(n.champs||'[]')}catch(e){n.champs=[]}S.rows[t][n.id]=n});
-    await save();dot('ok');if(!/INPUT|TEXTAREA/.test(document.activeElement.tagName))render();
-  }catch(e){dot('er');console.warn(e)}finally{busy=false}
-}
-function fields(t,o){
-  const w=document.createElement('div');
-  (o.champs||[]).forEach((c,i)=>{const f=document.createElement('div');f.className='f';
-    f.innerHTML='<input readonly><input placeholder="valeur">';f.children[0].value=c.k;f.children[1].value=c.v||'';
-    f.children[1].onchange=e=>{o.champs[i].v=e.target.value;put(t,o)};w.append(f)});
-  const b=document.createElement('button');b.className='g';b.textContent='+ champ';
-  b.onclick=()=>{if(b.nextSibling){b.nextSibling.remove();return}
-    const p=document.createElement('div');p.className='f wrap';
-    [...CAT.filter(k=>!(o.champs||[]).some(c=>c.k===k)),'Autre…'].forEach(k=>{const x=document.createElement('button');x.className='chip pc';x.textContent=k;
-      x.onclick=()=>{if(k==='Autre…')k=prompt('Nom du champ');if(k){o.champs=[...(o.champs||[]),{k,v:''}];put(t,o)}};p.append(x)});b.after(p)};
-  w.append(b);return w;
-}
+    const save = () => kv('set', 'state', S);
+    const live = t => Object.values(S.rows[t]).filter(o => !o.deleted);
+    function put(t, o) { o.updatedAt = Date.now(); o.dirty = 1; S.rows[t][o.id] = o; save(); render(); sync() }
+    const del = (t, o) => confirm('Supprimer ?') && put(t, { ...o, deleted: 1 });
+    const dot = c => $('#d').className = c;
+    async function call(b) { const r = await (await fetch(API, { method: 'POST', body: JSON.stringify(b) })).json(); if (r.error) throw r.error; return r }
+    async function sync() {
+      if (!S.cfg || busy || !navigator.onLine) return; busy = true;
+      try {
+        const ch = []; for (const t in S.rows) for (const o of Object.values(S.rows[t])) if (o.dirty) { const { dirty, ...row } = o; ch.push({ t, row: { ...row, champs: JSON.stringify(row.champs || []) } }) }
+        const r = await call({ action: 'sync', sheet: S.cfg.u, token: S.cfg.t, since: S.since, changes: ch });
+        ch.forEach(c => { const o = S.rows[c.t][c.row.id]; if (o && o.updatedAt === c.row.updatedAt) delete o.dirty });
+        for (const t in r.rows) r.rows[t].forEach(n => {
+          const o = S.rows[t][n.id]; S.since = Math.max(S.since, n.updatedAt);
+          if (o && o.dirty && o.updatedAt >= n.updatedAt) return;
+          try { n.champs = JSON.parse(n.champs || '[]') } catch (e) { n.champs = [] } S.rows[t][n.id] = n
+        });
+        await save(); dot('ok'); if (!/INPUT|TEXTAREA/.test(document.activeElement.tagName)) render();
+      } catch (e) { dot('er'); console.warn(e) } finally { busy = false }
+    }
+    function fields(t, o) {
+      const w = document.createElement('div');
+      (o.champs || []).forEach((c, i) => {
+        const f = document.createElement('div'); f.className = 'f';
+        f.innerHTML = '<input readonly><input placeholder="valeur">'; f.children[0].value = c.k; f.children[1].value = c.v || '';
+        f.children[1].onchange = e => { o.champs[i].v = e.target.value; put(t, o) }; w.append(f)
+      });
+      const b = document.createElement('button'); b.className = 'g'; b.textContent = '+ champ';
+      b.onclick = () => {
+        if (b.nextSibling) { b.nextSibling.remove(); return }
+        const p = document.createElement('div'); p.className = 'f wrap';
+        [...CAT.filter(k => !(o.champs || []).some(c => c.k === k)), 'Autre…'].forEach(k => {
+          const x = document.createElement('button'); x.className = 'chip pc'; x.textContent = k;
+          x.onclick = () => { if (k === 'Autre…') k = prompt('Nom du champ'); if (k) { o.champs = [...(o.champs || []), { k, v: '' }]; put(t, o) } }; p.append(x)
+        }); b.after(p)
+      };
+      w.append(b); return w;
+    }
 
-const eur=n=>n.toLocaleString('fr-FR',{style:'currency',currency:'EUR'});
-const rest=r=>Math.max(0,(+r.montant||0)-(+r.paye||0));
-const today=()=>{const d=new Date();return d.getFullYear()*10000+(d.getMonth()+1)*100+d.getDate()};
-const fd=n=>{const s=String(n);return s.slice(6,8)+'/'+s.slice(4,6)};
-function rembRender(v){
-  $('#h').textContent='Remboursements';
-  const R=live('Remboursements'),open=R.filter(r=>rest(r)>.004),nm=id=>(S.rows.Personnes[id]||{}).nom||'?';
-  const net={};open.forEach(r=>net[r.personneId]=(net[r.personneId]||0)+(r.sens==='dm'?1:-1)*rest(r));
-  const fm=document.createElement('div');fm.className='a';
-  fm.innerHTML='<input id="rm" inputmode="decimal" placeholder="Montant (€)" style="font-size:1.5rem;margin-top:14px"><div class="f wrap" id="rp"></div><div class="f" id="rs"></div><input id="rmo" list="mots" placeholder="Motif, ou en une ligne : 12,5 Léa resto" style="margin-top:6px"><datalist id="mots"></datalist><p style="margin:10px 0 0"><button id="rok">Enregistrer</button></p>';
-  v.append(fm);
-  $('#rm').value=F.m;$('#rmo').value=F.mo;
-  $('#rm').oninput=e=>F.m=e.target.value;$('#rmo').oninput=e=>F.mo=e.target.value;
-  const last={};R.forEach(r=>last[r.personneId]=Math.max(last[r.personneId]||0,r.updatedAt));
-  live('Personnes').sort((a,b)=>(last[b.id]||0)-(last[a.id]||0)||a.nom.localeCompare(b.nom)).forEach(p=>{
-    const b=document.createElement('button');b.className='chip pc'+((F.sp?F.ps.includes(p.id):F.p===p.id)?' on':'');b.textContent=p.nom;b.onclick=()=>{if(F.sp)F.ps=F.ps.includes(p.id)?F.ps.filter(x=>x!==p.id):[...F.ps,p.id];else F.p=p.id;render()};$('#rp').append(b)});
-  const np=document.createElement('button');np.className='chip g';np.textContent='+ personne';
-  np.onclick=()=>{const n=prompt('Nom');if(n){const o={id:uid(),nom:n,notes:'',champs:[]};F.p=o.id;put('Personnes',o)}};$('#rp').append(np);
-  [['dm','On me doit'],['jd','Je dois']].forEach(([k,l])=>{const b=document.createElement('button');b.className='pc'+(F.s===k?' on':'');b.style.flex=1;b.textContent=l;b.onclick=()=>{F.s=k;render()};$('#rs').append(b)});
-  const sp=document.createElement('button');sp.className='pc'+(F.sp?' on':'');sp.style.flex=1;sp.textContent='Partager';sp.onclick=()=>{F.sp=!F.sp;F.ps=F.sp&&F.p?[F.p]:[];render()};$('#rs').append(sp);
-  [...new Set(R.map(r=>r.motif).filter(Boolean))].forEach(m=>{const o=document.createElement('option');o.value=m;$('#mots').append(o)});
-  $('#rok').onclick=()=>{
-    const q=parseQuick(F.mo);if(q){F.m=q.m;F.mo=q.mo;if(q.p){F.p=q.p;F.sp=false}}
-    const m=parseFloat(String(F.m).replace(',','.')),ids=F.sp?F.ps:[F.p];
-    if(!(m>0)||!ids.length||!ids[0])return alert('Indique un montant et choisis au moins une personne.');
-    const mt=F.sp?Math.round(m/(ids.length+1)*100)/100:m;
-    ids.forEach((id,k)=>{const o={id:uid(),personneId:id,montant:mt,sens:F.sp?'dm':F.s,motif:F.mo.trim(),date:today(),paye:0,updatedAt:Date.now()+k,dirty:1};S.rows.Remboursements[o.id]=o});
-    F.m='';F.mo='';F.p=null;F.ps=[];F.sp=false;save();render();sync();$('#rm').focus()};
-  const sm=document.createElement('ul');sm.className='l';
-  Object.entries(net).filter(([,x])=>Math.abs(x)>.004).forEach(([id,x])=>{const li=document.createElement('li');li.innerHTML='<span class="t"></span><b></b>';
-    li.children[0].textContent=x>0?nm(id)+' te doit':'Tu dois à '+nm(id);li.children[1].textContent=eur(Math.abs(x));li.children[1].className=x>0?'pos':'neg';sm.append(li)});
-  if(!sm.children.length)sm.innerHTML='<li class="m">Aucun remboursement en attente.</li>';
-  v.append(sm);
-  const ul=document.createElement('ul');ul.className='l';
-  R.filter(r=>rarch||rest(r)>.004).sort((a,b)=>b.date-a.date||b.updatedAt-a.updatedAt).forEach(r=>{
-    const li=document.createElement('li');li.innerHTML='<div class="t"><div></div><div class="m"></div></div><b></b><button class="g">Partiel</button><button class="g">Soldé</button><button class="g">×</button>';
-    li.querySelector('.t div').textContent=nm(r.personneId)+(r.motif?' · '+r.motif:'');
-    li.querySelector('.m').textContent=fd(r.date)+(r.paye>0?' · '+eur(+r.paye)+' déjà réglés':'');
-    const b=li.querySelector('b'),x=rest(r);b.textContent=x>.004?eur(x):'Soldé';b.className=r.sens==='dm'?'pos':'neg';
-    const [bp,bs,bx]=li.querySelectorAll('button');
-    bp.hidden=bs.hidden=x<=.004;
-    bp.onclick=()=>{const a=prompt('Montant remboursé (€)',String(x).replace('.',','));if(a===null)return;const n=parseFloat(a.replace(',','.'));if(n>0){r.paye=Math.min(+r.montant,(+r.paye||0)+n);put('Remboursements',r)}};
-    bs.onclick=()=>{r.paye=+r.montant;put('Remboursements',r)};bx.onclick=()=>del('Remboursements',r);
-    let x0=0;li.ontouchstart=e=>x0=e.touches[0].clientX;li.ontouchend=e=>{if(x>.004&&e.changedTouches[0].clientX-x0>90){r.paye=+r.montant;put('Remboursements',r)}};
-    ul.append(li)});
-  v.append(ul);
-  const a=document.createElement('button');a.className='g';a.textContent=rarch?'Masquer les soldés':'Voir les soldés';a.onclick=()=>{rarch=!rarch;render()};v.append(a);
-}
+    const eur = n => n.toLocaleString('fr-FR', { style: 'currency', currency: 'EUR' });
+    const rest = r => Math.max(0, (+r.montant || 0) - (+r.paye || 0));
+    const today = () => { const d = new Date(); return d.getFullYear() * 10000 + (d.getMonth() + 1) * 100 + d.getDate() };
+    const fd = n => { const s = String(n); return s.slice(6, 8) + '/' + s.slice(4, 6) };
+    function rembRender(v) {
+      $('#h').textContent = 'Remboursements';
+      const R = live('Remboursements'), open = R.filter(r => rest(r) > .004), nm = id => (S.rows.Personnes[id] || {}).nom || '?';
+      const net = {}; open.forEach(r => net[r.personneId] = (net[r.personneId] || 0) + (r.sens === 'dm' ? 1 : -1) * rest(r));
+      const fm = document.createElement('div'); fm.className = 'a';
+      fm.innerHTML = '<input id="rm" inputmode="decimal" placeholder="Montant (€)" style="font-size:1.5rem;margin-top:14px"><div class="f wrap" id="rp"></div><div class="f" id="rs"></div><input id="rmo" list="mots" placeholder="Motif, ou en une ligne : 12,5 Léa resto" style="margin-top:6px"><datalist id="mots"></datalist><p style="margin:10px 0 0"><button id="rok">Enregistrer</button></p>';
+      v.append(fm);
+      $('#rm').value = F.m; $('#rmo').value = F.mo;
+      $('#rm').oninput = e => F.m = e.target.value; $('#rmo').oninput = e => F.mo = e.target.value;
+      const last = {}; R.forEach(r => last[r.personneId] = Math.max(last[r.personneId] || 0, r.updatedAt));
+      live('Personnes').sort((a, b) => (last[b.id] || 0) - (last[a.id] || 0) || a.nom.localeCompare(b.nom)).forEach(p => {
+        const b = document.createElement('button'); b.className = 'chip pc' + ((F.sp ? F.ps.includes(p.id) : F.p === p.id) ? ' on' : ''); b.textContent = p.nom; b.onclick = () => { if (F.sp) F.ps = F.ps.includes(p.id) ? F.ps.filter(x => x !== p.id) : [...F.ps, p.id]; else F.p = p.id; render() }; $('#rp').append(b)
+      });
+      const np = document.createElement('button'); np.className = 'chip g'; np.textContent = '+ personne';
+      np.onclick = () => { const n = prompt('Nom'); if (n) { const o = { id: uid(), nom: n, notes: '', champs: [] }; F.p = o.id; put('Personnes', o) } }; $('#rp').append(np);
+      [['dm', 'On me doit'], ['jd', 'Je dois']].forEach(([k, l]) => { const b = document.createElement('button'); b.className = 'pc' + (F.s === k ? ' on' : ''); b.style.flex = 1; b.textContent = l; b.onclick = () => { F.s = k; render() }; $('#rs').append(b) });
+      const sp = document.createElement('button'); sp.className = 'pc' + (F.sp ? ' on' : ''); sp.style.flex = 1; sp.textContent = 'Partager'; sp.onclick = () => { F.sp = !F.sp; F.ps = F.sp && F.p ? [F.p] : []; render() }; $('#rs').append(sp);
+      [...new Set(R.map(r => r.motif).filter(Boolean))].forEach(m => { const o = document.createElement('option'); o.value = m; $('#mots').append(o) });
+      $('#rok').onclick = () => {
+        const q = parseQuick(F.mo); if (q) { F.m = q.m; F.mo = q.mo; if (q.p) { F.p = q.p; F.sp = false } }
+        const m = parseFloat(String(F.m).replace(',', '.')), ids = F.sp ? F.ps : [F.p];
+        if (!(m > 0) || !ids.length || !ids[0]) return alert('Indique un montant et choisis au moins une personne.');
+        const mt = F.sp ? Math.round(m / (ids.length + 1) * 100) / 100 : m;
+        ids.forEach((id, k) => { const o = { id: uid(), personneId: id, montant: mt, sens: F.sp ? 'dm' : F.s, motif: F.mo.trim(), date: today(), paye: 0, updatedAt: Date.now() + k, dirty: 1 }; S.rows.Remboursements[o.id] = o });
+        F.m = ''; F.mo = ''; F.p = null; F.ps = []; F.sp = false; save(); render(); sync(); $('#rm').focus()
+      };
+      const sm = document.createElement('ul'); sm.className = 'l';
+      Object.entries(net).filter(([, x]) => Math.abs(x) > .004).forEach(([id, x]) => {
+        const li = document.createElement('li'); li.innerHTML = '<span class="t"></span><b></b>';
+        li.children[0].textContent = x > 0 ? nm(id) + ' te doit' : 'Tu dois à ' + nm(id); li.children[1].textContent = eur(Math.abs(x)); li.children[1].className = x > 0 ? 'pos' : 'neg'; sm.append(li)
+      });
+      if (!sm.children.length) sm.innerHTML = '<li class="m">Aucun remboursement en attente.</li>';
+      v.append(sm);
+      const ul = document.createElement('ul'); ul.className = 'l';
+      R.filter(r => rarch || rest(r) > .004).sort((a, b) => b.date - a.date || b.updatedAt - a.updatedAt).forEach(r => {
+        const li = document.createElement('li'); li.innerHTML = '<div class="t"><div></div><div class="m"></div></div><b></b><button class="g">Partiel</button><button class="g">Soldé</button><button class="g">×</button>';
+        li.querySelector('.t div').textContent = nm(r.personneId) + (r.motif ? ' · ' + r.motif : '');
+        li.querySelector('.m').textContent = fd(r.date) + (r.paye > 0 ? ' · ' + eur(+r.paye) + ' déjà réglés' : '');
+        const b = li.querySelector('b'), x = rest(r); b.textContent = x > .004 ? eur(x) : 'Soldé'; b.className = r.sens === 'dm' ? 'pos' : 'neg';
+        const [bp, bs, bx] = li.querySelectorAll('button');
+        bp.hidden = bs.hidden = x <= .004;
+        bp.onclick = () => { const a = prompt('Montant remboursé (€)', String(x).replace('.', ',')); if (a === null) return; const n = parseFloat(a.replace(',', '.')); if (n > 0) { r.paye = Math.min(+r.montant, (+r.paye || 0) + n); put('Remboursements', r) } };
+        bs.onclick = () => { r.paye = +r.montant; put('Remboursements', r) }; bx.onclick = () => del('Remboursements', r);
+        let x0 = 0; li.ontouchstart = e => x0 = e.touches[0].clientX; li.ontouchend = e => { if (x > .004 && e.changedTouches[0].clientX - x0 > 90) { r.paye = +r.montant; put('Remboursements', r) } };
+        ul.append(li)
+      });
+      v.append(ul);
+      const a = document.createElement('button'); a.className = 'g'; a.textContent = rarch ? 'Masquer les soldés' : 'Voir les soldés'; a.onclick = () => { rarch = !rarch; render() }; v.append(a);
+    }
 
-const CAT=['prix','lien','image','magasin','taille','goûts','anniversaire'];
-const num=s=>parseFloat(String(s).replace(',','.').replace(/[^\d.]/g,''))||0;
-const norm=s=>s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
-function newIdea(pid,txt,url){
-  url=url||(/^https?:\/\//.test(txt)?txt:'');
-  const o={id:uid(),titre:txt,personneId:pid,notes:'',statut:0,champs:url?[{k:'lien',v:url}]:[]};
-  put('Idees',o);if(url)enrich(o.id,url,txt);
-}
-async function enrich(id,url,t0){
-  if(!S.cfg||!navigator.onLine)return;
-  try{const m=await call({action:'meta',sheet:S.cfg.u,token:S.cfg.t,url}),o=S.rows.Idees[id];if(!o)return;
-    if(m.title&&(o.titre===url||o.titre===t0&&/^https?:/.test(t0)))o.titre=m.title;
-    o.champs=o.champs||[];[['prix',m.price],['image',m.image]].forEach(([k,v])=>{if(v&&!o.champs.some(c=>c.k===k))o.champs.push({k,v})});
-    put('Idees',o)}catch(e){}
-}
-function parseQuick(t){
-  const m=t.trim().match(/^(\d+(?:[.,]\d+)?)\s*€?\s*(.*)$/);if(!m)return null;
-  const ws=m[2].split(/\s+/).filter(Boolean),P=live('Personnes');let p=null;
-  const k=ws.findIndex(w=>P.some(x=>norm(x.nom)===norm(w)));
-  if(k>=0){p=P.find(x=>norm(x.nom)===norm(ws[k])).id;ws.splice(k,1)}
-  return{m:m[1],p,mo:ws.join(' ')};
-}
-function shareRender(v){
-  $('#h').textContent='Nouvelle idée';
-  const d=document.createElement('div');d.className='a';d.innerHTML='<p class="m"></p><div class="f wrap"></div><button class="g">Annuler</button>';
-  d.querySelector('p').textContent='Pour qui ? '+(SH.title||SH.url);
-  live('Personnes').sort((a,b)=>a.nom.localeCompare(b.nom)).forEach(p=>{const b=document.createElement('button');b.className='chip pc';b.textContent=p.nom;
-    b.onclick=()=>{const s=SH;SH=null;V=p.id;T='c';newIdea(p.id,s.title||s.url,s.url)};d.children[1].append(b)});
-  d.children[2].onclick=()=>{SH=null;render()};v.append(d);
-}
-function occRender(v){
-  $('#h').textContent='Occasions';
-  const nm=id=>(S.rows.Personnes[id]||{}).nom||'';
-  const fm=document.createElement('div');fm.className='a';
-  fm.innerHTML='<input id="on" placeholder="Occasion (ex. Anniversaire)" style="margin-top:14px"><div class="f"><input id="od" type="date" style="flex:1"><input id="ob" inputmode="decimal" placeholder="Budget (€)" style="flex:1"></div><div class="f"><select id="op" style="flex:1;padding:10px;border-radius:10px"><option value="">Personne (optionnel)</option></select><label class="m"><input id="oa" type="checkbox" style="width:auto"> chaque année</label></div><p style="margin:10px 0 0"><button id="ook">Ajouter</button></p>';
-  v.append(fm);
-  live('Personnes').sort((a,b)=>a.nom.localeCompare(b.nom)).forEach(p=>{const o=document.createElement('option');o.value=p.id;o.textContent=p.nom;$('#op').append(o)});
-  $('#ook').onclick=()=>{const n=$('#on').value.trim(),d=$('#od').value;if(!n||!d)return alert('Indique un nom et une date.');
-    put('Occasions',{id:uid(),nom:n,date:+d.replace(/-/g,''),personneId:$('#op').value,budget:num($('#ob').value),annuel:$('#oa').checked?1:0})};
-  const days=o=>{const t=new Date(Math.floor(o.date/10000),Math.floor(o.date/100)%100-1,o.date%100),n=new Date();n.setHours(0,0,0,0);
-    if(+o.annuel)while(t<n)t.setFullYear(t.getFullYear()+1);return Math.round((t-n)/864e5)};
-  const px=i=>num(((i.champs||[]).find(c=>c.k==='prix')||{}).v);
-  const ul=document.createElement('ul');ul.className='l';
-  live('Occasions').map(o=>({o,d:days(o)})).filter(x=>x.d>=0).sort((a,b)=>a.d-b.d).forEach(({o,d})=>{
-    const li=document.createElement('li');li.innerHTML='<div class="t"><div></div><div class="m"></div></div><b></b><button class="g">×</button>';
-    li.querySelector('.t div').textContent=o.nom+(o.personneId?' · '+nm(o.personneId):'');
-    const I=o.personneId?live('Idees').filter(i=>i.personneId===o.personneId):[],sp=I.filter(i=>i.statut>=1).reduce((a,i)=>a+px(i),0);
-    li.querySelector('.m').textContent=I.length?I.filter(i=>i.statut<2).length+' idée(s) en cours · '+eur(sp)+(o.budget?' / '+eur(+o.budget):' dépensés'):(o.budget?'Budget '+eur(+o.budget):'');
-    li.querySelector('b').textContent=d===0?'Aujourd’hui':'dans '+d+' j';
-    li.querySelector('button').onclick=()=>del('Occasions',o);ul.append(li)});
-  if(!ul.children.length)ul.innerHTML='<li class="m">Aucune occasion à venir.</li>';
-  v.append(ul);
-}
-function render(){
-  const v=$('#v');v.innerHTML='';$('#sh').hidden=!S.cfg;$('#ai').textContent=H?'Retour':'Aide';
-  $('#nav').hidden=!S.cfg||H;document.querySelectorAll('#nav button').forEach(b=>b.classList.toggle('on',b.dataset.t===T));
-  if(H){$('#h').textContent='Aide';v.innerHTML=AIDE;return}
-  if(!S.cfg){$('#h').textContent='Connecter un Sheet';
-    v.innerHTML='<p class="m">Colle le lien de ton Google Sheet, partagé en édition avec le compte du service.</p><input id="u" placeholder="https://docs.google.com/spreadsheets/d/…"><p><button id="go">Connecter</button></p>';
-    $('#go').onclick=async()=>{const u=$('#u').value.trim();try{const r=await call({action:'init',sheet:u});S.cfg={u,t:r.token};save();render();sync()}catch(e){alert('Connexion impossible : '+e)}};return}
-  if(SH)return shareRender(v);
-  if(T==='r')return rembRender(v);
-  if(T==='o')return occRender(v);
-  if(!V){$('#h').textContent='Cadeaux';
-    const ul=document.createElement('ul');ul.className='l';
-    live('Personnes').sort((a,b)=>a.nom.localeCompare(b.nom)).forEach(p=>{
-      const n=live('Idees').filter(i=>i.personneId===p.id&&i.statut<2).length;
-      const li=document.createElement('li');li.innerHTML='<span class="t"></span><span class="m"></span>';
-      li.children[0].textContent=p.nom;li.children[1].textContent=n?n+' idée'+(n>1?'s':''):'';
-      li.onclick=()=>{V=p.id;render()};ul.append(li)});
-    v.append(ul);add(v,'Ajouter une personne',nom=>put('Personnes',{id:uid(),nom,notes:'',champs:[]}));return}
-  const p=S.rows.Personnes[V];if(!p||p.deleted){V=null;return render()}
-  $('#h').textContent=p.nom;
-  const top=document.createElement('div');top.className='f';top.innerHTML='<button class="g">← Retour</button><button class="g">Supprimer</button>';
-  top.children[0].onclick=()=>{V=null;render()};top.children[1].onclick=()=>del('Personnes',p);v.append(top);
-  const nt=document.createElement('textarea');nt.rows=3;nt.placeholder='Notes';nt.value=p.notes||'';nt.onchange=()=>{p.notes=nt.value;put('Personnes',p)};v.append(nt,fields('Personnes',p));
-  const ul=document.createElement('ul');ul.className='l';
-  live('Idees').filter(i=>i.personneId===p.id&&(arch||i.statut<2)).forEach(i=>{
-    const li=document.createElement('li');li.className='col';
-    li.innerHTML='<div class="f" style="margin:0"><span class="chip" role="button"></span><b class="t" style="flex:1;font-weight:500"></b><button class="g">×</button><button class="g" data-g>Groupé</button></div><textarea rows="1" placeholder="Notes"></textarea>';
-    const c=li.querySelector('.chip');c.textContent=ST[i.statut];c.style.background=CH[i.statut];
-    c.onclick=()=>{i.statut=(i.statut+1)%3;put('Idees',i)};
-    li.querySelector('b').textContent=i.titre;li.querySelector('button').onclick=()=>del('Idees',i);
-    li.querySelector('[data-g]').onclick=()=>{const px=(i.champs||[]).find(c=>c.k==='prix');T='r';F.sp=true;F.ps=[];F.p=null;F.m=px?String(num(px.v)):'';F.mo=i.titre;render();$('#rm').focus()};
-    const ta=li.querySelector('textarea');ta.value=i.notes||'';ta.onchange=()=>{i.notes=ta.value;put('Idees',i)};
-    li.append(fields('Idees',i));ul.append(li)});
-  v.append(ul);add(v,'Ajouter une idée (ou coller un lien)',t=>newIdea(p.id,t));
-  const a=document.createElement('button');a.className='g';a.textContent=arch?'Masquer l’archive':'Voir l’archive (offerts)';a.onclick=()=>{arch=!arch;render()};v.append(a);
-}
-function add(v,ph,fn){const i=document.createElement('input');i.placeholder=ph;
-  i.onkeydown=e=>{if(e.key==='Enter'&&i.value.trim()){fn(i.value.trim());}};v.append(i)}
-document.querySelectorAll('#nav button').forEach(b=>b.onclick=()=>{T=b.dataset.t;SH=null;render();if(T==='r')$('#rm').focus()});
-$('#ai').onclick=()=>{H=!H;render()};
-$('#sh').onclick=async()=>{const l=location.origin+location.pathname+'#cfg='+btoa(JSON.stringify(S.cfg));
-  if(navigator.share)try{await navigator.share({title:'Cadeaux',url:l});return}catch(e){}
-  await navigator.clipboard.writeText(l);alert('Lien de configuration copié')};
-(async()=>{
-  S=(await kv('get','state'))||S;
-  const m=location.hash.match(/^#cfg=(.+)/);
-  if(m){try{S.cfg=JSON.parse(atob(m[1]));save()}catch(e){}history.replaceState(null,'',location.pathname)}
-  const sq=new URLSearchParams(location.search),um=((sq.get('url')||'')+' '+(sq.get('text')||'')).match(/https?:\/\/\S+/);
-  if(um||sq.get('title')){SH={url:um?um[0]:'',title:sq.get('title')||(sq.get('text')||'').replace(/https?:\/\/\S+/,'').trim()};history.replaceState(null,'',location.pathname)}
-  render();sync();   // affichage local immédiat, mise à jour cloud en arrière-plan
-  addEventListener('online',sync);document.addEventListener('visibilitychange',()=>!document.hidden&&sync());
-  if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js');
-})();
-</script></body></html>
+    const CAT = ['prix', 'lien', 'image', 'magasin', 'taille', 'goûts', 'anniversaire'];
+    const num = s => parseFloat(String(s).replace(',', '.').replace(/[^\d.]/g, '')) || 0;
+    const norm = s => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+    function newIdea(pid, txt, url) {
+      url = url || (/^https?:\/\//.test(txt) ? txt : '');
+      const o = { id: uid(), titre: txt, personneId: pid, notes: '', statut: 0, champs: url ? [{ k: 'lien', v: url }] : [] };
+      put('Idees', o); if (url) enrich(o.id, url, txt);
+    }
+    async function enrich(id, url, t0) {
+      if (!S.cfg || !navigator.onLine) return;
+      try {
+        const m = await call({ action: 'meta', sheet: S.cfg.u, token: S.cfg.t, url }), o = S.rows.Idees[id]; if (!o) return;
+        if (m.title && (o.titre === url || o.titre === t0 && /^https?:/.test(t0))) o.titre = m.title;
+        o.champs = o.champs || [];[['prix', m.price], ['image', m.image]].forEach(([k, v]) => { if (v && !o.champs.some(c => c.k === k)) o.champs.push({ k, v }) });
+        put('Idees', o)
+      } catch (e) { }
+    }
+    function parseQuick(t) {
+      const m = t.trim().match(/^(\d+(?:[.,]\d+)?)\s*€?\s*(.*)$/); if (!m) return null;
+      const ws = m[2].split(/\s+/).filter(Boolean), P = live('Personnes'); let p = null;
+      const k = ws.findIndex(w => P.some(x => norm(x.nom) === norm(w)));
+      if (k >= 0) { p = P.find(x => norm(x.nom) === norm(ws[k])).id; ws.splice(k, 1) }
+      return { m: m[1], p, mo: ws.join(' ') };
+    }
+    function shareRender(v) {
+      $('#h').textContent = 'Nouvelle idée';
+      const d = document.createElement('div'); d.className = 'a'; d.innerHTML = '<p class="m"></p><div class="f wrap"></div><button class="g">Annuler</button>';
+      d.querySelector('p').textContent = 'Pour qui ? ' + (SH.title || SH.url);
+      live('Personnes').sort((a, b) => a.nom.localeCompare(b.nom)).forEach(p => {
+        const b = document.createElement('button'); b.className = 'chip pc'; b.textContent = p.nom;
+        b.onclick = () => { const s = SH; SH = null; V = p.id; T = 'c'; newIdea(p.id, s.title || s.url, s.url) }; d.children[1].append(b)
+      });
+      d.children[2].onclick = () => { SH = null; render() }; v.append(d);
+    }
+    function occRender(v) {
+      $('#h').textContent = 'Occasions';
+      const nm = id => (S.rows.Personnes[id] || {}).nom || '';
+      const fm = document.createElement('div'); fm.className = 'a';
+      fm.innerHTML = '<input id="on" placeholder="Occasion (ex. Anniversaire)" style="margin-top:14px"><div class="f"><input id="od" type="date" style="flex:1"><input id="ob" inputmode="decimal" placeholder="Budget (€)" style="flex:1"></div><div class="f"><select id="op" style="flex:1;padding:10px;border-radius:10px"><option value="">Personne (optionnel)</option></select><label class="m"><input id="oa" type="checkbox" style="width:auto"> chaque année</label></div><p style="margin:10px 0 0"><button id="ook">Ajouter</button></p>';
+      v.append(fm);
+      live('Personnes').sort((a, b) => a.nom.localeCompare(b.nom)).forEach(p => { const o = document.createElement('option'); o.value = p.id; o.textContent = p.nom; $('#op').append(o) });
+      $('#ook').onclick = () => {
+        const n = $('#on').value.trim(), d = $('#od').value; if (!n || !d) return alert('Indique un nom et une date.');
+        put('Occasions', { id: uid(), nom: n, date: +d.replace(/-/g, ''), personneId: $('#op').value, budget: num($('#ob').value), annuel: $('#oa').checked ? 1 : 0 })
+      };
+      const days = o => {
+        const t = new Date(Math.floor(o.date / 10000), Math.floor(o.date / 100) % 100 - 1, o.date % 100), n = new Date(); n.setHours(0, 0, 0, 0);
+        if (+o.annuel) while (t < n) t.setFullYear(t.getFullYear() + 1); return Math.round((t - n) / 864e5)
+      };
+      const px = i => num(((i.champs || []).find(c => c.k === 'prix') || {}).v);
+      const ul = document.createElement('ul'); ul.className = 'l';
+      live('Occasions').map(o => ({ o, d: days(o) })).filter(x => x.d >= 0).sort((a, b) => a.d - b.d).forEach(({ o, d }) => {
+        const li = document.createElement('li'); li.innerHTML = '<div class="t"><div></div><div class="m"></div></div><b></b><button class="g">×</button>';
+        li.querySelector('.t div').textContent = o.nom + (o.personneId ? ' · ' + nm(o.personneId) : '');
+        const I = o.personneId ? live('Idees').filter(i => i.personneId === o.personneId) : [], sp = I.filter(i => i.statut >= 1).reduce((a, i) => a + px(i), 0);
+        li.querySelector('.m').textContent = I.length ? I.filter(i => i.statut < 2).length + ' idée(s) en cours · ' + eur(sp) + (o.budget ? ' / ' + eur(+o.budget) : ' dépensés') : (o.budget ? 'Budget ' + eur(+o.budget) : '');
+        li.querySelector('b').textContent = d === 0 ? 'Aujourd’hui' : 'dans ' + d + ' j';
+        li.querySelector('button').onclick = () => del('Occasions', o); ul.append(li)
+      });
+      if (!ul.children.length) ul.innerHTML = '<li class="m">Aucune occasion à venir.</li>';
+      v.append(ul);
+    }
+    function render() {
+      const v = $('#v'); v.innerHTML = ''; $('#sh').hidden = !S.cfg; $('#ai').textContent = H ? 'Retour' : 'Aide';
+      $('#nav').hidden = !S.cfg || H; document.querySelectorAll('#nav button').forEach(b => b.classList.toggle('on', b.dataset.t === T));
+      if (H) { $('#h').textContent = 'Aide'; v.innerHTML = AIDE; return }
+      if (!S.cfg) {
+        $('#h').textContent = 'Connecter un Sheet';
+        v.innerHTML = '<p class="m">Colle le lien de ton Google Sheet, partagé en édition avec le compte du service.</p><input id="u" placeholder="https://docs.google.com/spreadsheets/d/…"><p><button id="go">Connecter</button></p>';
+        $('#go').onclick = async () => { const u = $('#u').value.trim(); try { const r = await call({ action: 'init', sheet: u }); S.cfg = { u, t: r.token }; save(); render(); sync() } catch (e) { alert('Connexion impossible : ' + e) } }; return
+      }
+      if (SH) return shareRender(v);
+      if (T === 'r') return rembRender(v);
+      if (T === 'o') return occRender(v);
+      if (!V) {
+        $('#h').textContent = 'Cadeaux';
+        const ul = document.createElement('ul'); ul.className = 'l';
+        live('Personnes').sort((a, b) => a.nom.localeCompare(b.nom)).forEach(p => {
+          const n = live('Idees').filter(i => i.personneId === p.id && i.statut < 2).length;
+          const li = document.createElement('li'); li.innerHTML = '<span class="t"></span><span class="m"></span>';
+          li.children[0].textContent = p.nom; li.children[1].textContent = n ? n + ' idée' + (n > 1 ? 's' : '') : '';
+          li.onclick = () => { V = p.id; render() }; ul.append(li)
+        });
+        v.append(ul); add(v, 'Ajouter une personne', nom => put('Personnes', { id: uid(), nom, notes: '', champs: [] })); return
+      }
+      const p = S.rows.Personnes[V]; if (!p || p.deleted) { V = null; return render() }
+      $('#h').textContent = p.nom;
+      const top = document.createElement('div'); top.className = 'f'; top.innerHTML = '<button class="g">← Retour</button><button class="g">Supprimer</button>';
+      top.children[0].onclick = () => { V = null; render() }; top.children[1].onclick = () => del('Personnes', p); v.append(top);
+      const nt = document.createElement('textarea'); nt.rows = 3; nt.placeholder = 'Notes'; nt.value = p.notes || ''; nt.onchange = () => { p.notes = nt.value; put('Personnes', p) }; v.append(nt, fields('Personnes', p));
+      const ul = document.createElement('ul'); ul.className = 'l';
+      live('Idees').filter(i => i.personneId === p.id && (arch || i.statut < 2)).forEach(i => {
+        const li = document.createElement('li'); li.className = 'col';
+        li.innerHTML = '<div class="f" style="margin:0"><span class="chip" role="button"></span><b class="t" style="flex:1;font-weight:500"></b><button class="g">×</button><button class="g" data-g>Groupé</button></div><textarea rows="1" placeholder="Notes"></textarea>';
+        const c = li.querySelector('.chip'); c.textContent = ST[i.statut]; c.style.background = CH[i.statut];
+        c.onclick = () => { i.statut = (i.statut + 1) % 3; put('Idees', i) };
+        li.querySelector('b').textContent = i.titre; li.querySelector('button').onclick = () => del('Idees', i);
+        li.querySelector('[data-g]').onclick = () => { const px = (i.champs || []).find(c => c.k === 'prix'); T = 'r'; F.sp = true; F.ps = []; F.p = null; F.m = px ? String(num(px.v)) : ''; F.mo = i.titre; render(); $('#rm').focus() };
+        const ta = li.querySelector('textarea'); ta.value = i.notes || ''; ta.onchange = () => { i.notes = ta.value; put('Idees', i) };
+        li.append(fields('Idees', i)); ul.append(li)
+      });
+      v.append(ul); add(v, 'Ajouter une idée (ou coller un lien)', t => newIdea(p.id, t));
+      const a = document.createElement('button'); a.className = 'g'; a.textContent = arch ? 'Masquer l’archive' : 'Voir l’archive (offerts)'; a.onclick = () => { arch = !arch; render() }; v.append(a);
+    }
+    function add(v, ph, fn) {
+      const i = document.createElement('input'); i.placeholder = ph;
+      i.onkeydown = e => { if (e.key === 'Enter' && i.value.trim()) { fn(i.value.trim()); } }; v.append(i)
+    }
+    document.querySelectorAll('#nav button').forEach(b => b.onclick = () => { T = b.dataset.t; SH = null; render(); if (T === 'r') $('#rm').focus() });
+    $('#ai').onclick = () => { H = !H; render() };
+    $('#sh').onclick = async () => {
+      const l = location.origin + location.pathname + '#cfg=' + btoa(JSON.stringify(S.cfg));
+      if (navigator.share) try { await navigator.share({ title: 'Cadeaux', url: l }); return } catch (e) { }
+      await navigator.clipboard.writeText(l); alert('Lien de configuration copié')
+    };
+    (async () => {
+      S = (await kv('get', 'state')) || S;
+      const m = location.hash.match(/^#cfg=(.+)/);
+      if (m) { try { S.cfg = JSON.parse(atob(m[1])); save() } catch (e) { } history.replaceState(null, '', location.pathname) }
+      const sq = new URLSearchParams(location.search), um = ((sq.get('url') || '') + ' ' + (sq.get('text') || '')).match(/https?:\/\/\S+/);
+      if (um || sq.get('title')) { SH = { url: um ? um[0] : '', title: sq.get('title') || (sq.get('text') || '').replace(/https?:\/\/\S+/, '').trim() }; history.replaceState(null, '', location.pathname) }
+      render(); sync();   // affichage local immédiat, mise à jour cloud en arrière-plan
+      addEventListener('online', sync); document.addEventListener('visibilitychange', () => !document.hidden && sync());
+      if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');
+    })();
+  </script>
+</body>
+
+</html>
