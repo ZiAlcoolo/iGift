@@ -3,7 +3,8 @@
 const TABLES = {
   Personnes: ['id','nom','notes','champs','updatedAt','deleted'],
   Idees: ['id','titre','personneId','notes','statut','champs','updatedAt','deleted'],
-  Remboursements: ['id','personneId','montant','sens','motif','date','paye','updatedAt','deleted']
+  Remboursements: ['id','personneId','montant','sens','motif','date','paye','updatedAt','deleted'],
+  Occasions: ['id','nom','date','personneId','budget','annuel','updatedAt','deleted']
 };
 const out_ = o => ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON);
 
@@ -18,6 +19,7 @@ const AIDE = [
   'Personnes : une ligne par destinataire (id, nom, notes, champs, updatedAt, deleted).',
   'Idees : une ligne par id\u00e9e (id, titre, personneId, notes, statut, champs, updatedAt, deleted). personneId renvoie \u00e0 l\u2019id d\u2019une personne. statut : 0 = Id\u00e9e, 1 = Achet\u00e9, 2 = Offert (archiv\u00e9).',
   'Remboursements : une ligne par remboursement. sens : dm = on me doit, jd = je dois. montant = somme totale, paye = d\u00e9j\u00e0 rembours\u00e9 (reste = montant - paye). date au format AAAAMMJJ. Un remboursement est sold\u00e9 quand paye = montant.',
+  'Occasions : une ligne par occasion (nom, date AAAAMMJJ, personneId, budget, annuel : 1 = se r\u00e9p\u00e8te chaque ann\u00e9e).',
   'Config : contient le jeton secret (B1). Ne le partagez pas : sans lui, personne ne peut lire ni \u00e9crire dans ce Sheet via l\u2019application.',
   'Aide : cette page.',
   '',
@@ -36,7 +38,7 @@ const AIDE = [
   'CONFIDENTIALIT\u00c9',
   'Ce Sheet est partag\u00e9 en \u00e9dition avec le compte qui h\u00e9berge le service Apps Script : ce compte peut donc techniquement lire ces donn\u00e9es.',
   '',
-  'Version du guide : 2'
+  'Version du guide : 3'
 ];
 function aide_(ss) {
   const s = ss.getSheetByName('Aide') || ss.insertSheet('Aide');
@@ -65,6 +67,7 @@ function doPost(e) {
     const a = ss.getSheetByName('Aide');            // guide recr\u00e9\u00e9 s'il manque ou s'il est p\u00e9rim\u00e9
     if (!a || a.getRange(a.getLastRow(), 1).getValue() !== AIDE[AIDE.length - 1]) aide_(ss);
     if (r.action === 'init') return out_({ token });
+    if (r.action === 'meta') return out_(meta_(r.url));
     return out_(sync_(ss, r));
   } catch (err) { return out_({ error: String(err) }); }
 }
@@ -88,4 +91,18 @@ function sync_(ss, r) {
     });
   } finally { lock.releaseLock(); }
   return res;
+}
+
+// Extraction d'infos produit (titre, image, prix) depuis un lien
+function meta_(url) {
+  const t = UrlFetchApp.fetch(url, { muteHttpExceptions: true, followRedirects: true, headers: { 'User-Agent': 'Mozilla/5.0' } }).getContentText().slice(0, 300000);
+  const m = re => { const x = t.match(re); return x ? x[1] : ''; };
+  const dec = s => s.replace(/&amp;/g, '&').replace(/&#39;|&apos;/g, "'").replace(/&quot;/g, '"');
+  const og = p => m(new RegExp('<meta[^>]+(?:property|name)=["\']' + p + '["\'][^>]*content=["\']([^"\']*)["\']', 'i'))
+               || m(new RegExp('<meta[^>]+content=["\']([^"\']*)["\'][^>]*(?:property|name)=["\']' + p + '["\']', 'i'));
+  return {
+    title: dec(og('og:title') || m(/<title[^>]*>([^<]*)</i)).trim(),
+    image: og('og:image'),
+    price: og('product:price:amount') || og('og:price:amount') || m(/itemprop=["']price["'][^>]*content=["']([\d.,]+)/i)
+  };
 }

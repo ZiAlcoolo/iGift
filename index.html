@@ -20,14 +20,14 @@ input:focus,textarea:focus,button:focus-visible{outline:2px solid var(--acc);out
 .pc{background:var(--card);color:var(--ink);border:1px solid var(--line)}.pc.on{background:var(--acc);color:var(--bg);border-color:var(--acc)}.pos{color:var(--acc)}.neg{color:#c8344b}.wrap{flex-wrap:wrap}
 .f{display:flex;gap:6px;margin-top:6px}.f input:first-child{flex:0 0 35%}
 #d{width:10px;height:10px;border-radius:50%;background:var(--mut)}#d.ok{background:var(--acc)}#d.er{background:#c8344b}
-</style></head><body><main><header><h1 id="h">Cadeaux</h1><span id="d" title="Synchronisation"></span><button class="g" id="ai">Aide</button><button class="g" id="sh" hidden>Lien</button></header><nav class="f" id="nav" hidden><button data-t="c">Cadeaux</button><button data-t="r">Remboursements</button></nav><div id="v"></div></main>
+</style></head><body><main><header><h1 id="h">Cadeaux</h1><span id="d" title="Synchronisation"></span><button class="g" id="ai">Aide</button><button class="g" id="sh" hidden>Lien</button></header><nav class="f" id="nav" hidden><button data-t="c">Cadeaux</button><button data-t="r">Remboursements</button><button data-t="o">Occasions</button></nav><div id="v"></div></main>
 <script>
 const API='COLLER_ICI_URL_EXEC_APPS_SCRIPT';
 const ST=['Idée','Acheté','Offert'],CH=['var(--c0)','var(--c1)','var(--c2)'];
 const $=s=>document.querySelector(s),uid=()=>crypto.randomUUID();
 const db=new Promise(r=>{const q=indexedDB.open('cadeaux',1);q.onupgradeneeded=()=>q.result.createObjectStore('kv');q.onsuccess=()=>r(q.result)});
 const kv=async(m,k,v)=>{const d=await db;return new Promise(r=>{const o=d.transaction('kv',m==='get'?'readonly':'readwrite').objectStore('kv');const q=m==='get'?o.get(k):o.put(v,k);q.onsuccess=()=>r(q.result)})};
-let S={cfg:null,rows:{Personnes:{},Idees:{},Remboursements:{}},since:0},V=null,arch=false,busy=false,H=false,T='c',rarch=false,F={m:'',p:null,s:'dm',mo:''};
+let S={cfg:null,rows:{Personnes:{},Idees:{},Remboursements:{},Occasions:{}},since:0},V=null,arch=false,busy=false,H=false,T='c',rarch=false,F={m:'',p:null,s:'dm',mo:'',sp:false,ps:[]},SH=null;
 const AIDE=`<div class="a"><h3>Comment ça marche</h3><p>Tes données sont stockées sur l’appareil : l’app s’ouvre instantanément et fonctionne sans réseau. Dès que la connexion revient, elle se synchronise avec ton Google Sheet en arrière-plan.</p>
 <h3>Le point de synchronisation</h3><p>Vert : à jour. Rouge : la dernière synchro a échoué (tes modifications restent sur l’appareil et seront renvoyées). Gris : pas encore synchronisé.</p>
 <h3>Personnes, idées, statuts</h3><p>Une fiche par personne, avec ses notes et ses idées. Le chip d’une idée passe d’Idée à Acheté puis Offert en le touchant ; les idées offertes sont archivées (bouton « Voir l’archive »).</p>
@@ -35,6 +35,10 @@ const AIDE=`<div class="a"><h3>Comment ça marche</h3><p>Tes données sont stock
 <h3>Le Google Sheet</h3><p>Onglets Personnes et Idees : une ligne par élément. Config : le jeton secret, à ne pas partager. Aide : une explication détaillée des colonnes. Une suppression met deleted à 1 au lieu d’effacer la ligne.</p>
 <h3>Modifier le Sheet à la main</h3><p>Possible, mais l’app ne récupère que les lignes dont updatedAt est plus récent que sa dernière synchro : après une édition manuelle, mets à jour cette valeur.</p>
 <h3>Remboursements</h3><p>Onglet « Remboursements » : saisis un montant, touche la personne, choisis « On me doit » ou « Je dois », puis enregistre. Le sens choisi reste mémorisé. « Partiel » ajoute un paiement, « Soldé » règle le reste. Les soldes par personne s’affichent en haut.</p>
+<h3>Partager des frais ou un cadeau groupé</h3><p>Dans Remboursements, « Partager » permet de choisir plusieurs personnes : le montant est réparti à parts égales entre elles et toi, avec une ligne « On me doit » par personne. Le bouton « Groupé » d’une idée ouvre ce formulaire avec son prix et son titre.</p>
+<h3>Saisie en une ligne</h3><p>Dans le champ Motif, écris par exemple « 12,5 Léa resto » : le montant, la personne et le motif sont reconnus à l’enregistrement.</p>
+<h3>Occasions</h3><p>Anniversaires, Noël… avec compte à rebours, budget et dépenses (le champ « prix » des idées achetées de la personne). « Chaque année » les répète automatiquement.</p>
+<h3>Ajout rapide et liens</h3><p>Depuis une autre app, « Partager » vers Cadeaux (sur Android, une fois l’app installée) puis choisis la personne. Coller un lien dans « Ajouter une idée » fait la même chose : le titre, l’image et le prix sont récupérés en arrière-plan quand tu es connecté.</p>
 <h3>Autre appareil</h3><p>Le bouton « Lien » partage un lien de configuration contenant l’adresse du Sheet et le jeton. Ouvre-le sur l’autre appareil pour le connecter. Ne le partage qu’avec toi-même.</p>
 <h3>Conflits</h3><p>Si une même ligne est modifiée sur deux appareils, la modification la plus récente gagne.</p></div>`;
 const save=()=>kv('set','state',S);
@@ -62,7 +66,10 @@ function fields(t,o){
     f.innerHTML='<input readonly><input placeholder="valeur">';f.children[0].value=c.k;f.children[1].value=c.v||'';
     f.children[1].onchange=e=>{o.champs[i].v=e.target.value;put(t,o)};w.append(f)});
   const b=document.createElement('button');b.className='g';b.textContent='+ champ';
-  b.onclick=()=>{const k=prompt('Nom du champ (ex. prix, lien, taille)');if(k){o.champs=[...(o.champs||[]),{k,v:''}];put(t,o)}};
+  b.onclick=()=>{if(b.nextSibling){b.nextSibling.remove();return}
+    const p=document.createElement('div');p.className='f wrap';
+    [...CAT.filter(k=>!(o.champs||[]).some(c=>c.k===k)),'Autre…'].forEach(k=>{const x=document.createElement('button');x.className='chip pc';x.textContent=k;
+      x.onclick=()=>{if(k==='Autre…')k=prompt('Nom du champ');if(k){o.champs=[...(o.champs||[]),{k,v:''}];put(t,o)}};p.append(x)});b.after(p)};
   w.append(b);return w;
 }
 
@@ -75,21 +82,25 @@ function rembRender(v){
   const R=live('Remboursements'),open=R.filter(r=>rest(r)>.004),nm=id=>(S.rows.Personnes[id]||{}).nom||'?';
   const net={};open.forEach(r=>net[r.personneId]=(net[r.personneId]||0)+(r.sens==='dm'?1:-1)*rest(r));
   const fm=document.createElement('div');fm.className='a';
-  fm.innerHTML='<input id="rm" inputmode="decimal" placeholder="Montant (€)" style="font-size:1.5rem;margin-top:14px"><div class="f wrap" id="rp"></div><div class="f" id="rs"></div><input id="rmo" list="mots" placeholder="Motif (optionnel)" style="margin-top:6px"><datalist id="mots"></datalist><p style="margin:10px 0 0"><button id="rok">Enregistrer</button></p>';
+  fm.innerHTML='<input id="rm" inputmode="decimal" placeholder="Montant (€)" style="font-size:1.5rem;margin-top:14px"><div class="f wrap" id="rp"></div><div class="f" id="rs"></div><input id="rmo" list="mots" placeholder="Motif, ou en une ligne : 12,5 Léa resto" style="margin-top:6px"><datalist id="mots"></datalist><p style="margin:10px 0 0"><button id="rok">Enregistrer</button></p>';
   v.append(fm);
   $('#rm').value=F.m;$('#rmo').value=F.mo;
   $('#rm').oninput=e=>F.m=e.target.value;$('#rmo').oninput=e=>F.mo=e.target.value;
   const last={};R.forEach(r=>last[r.personneId]=Math.max(last[r.personneId]||0,r.updatedAt));
   live('Personnes').sort((a,b)=>(last[b.id]||0)-(last[a.id]||0)||a.nom.localeCompare(b.nom)).forEach(p=>{
-    const b=document.createElement('button');b.className='chip pc'+(F.p===p.id?' on':'');b.textContent=p.nom;b.onclick=()=>{F.p=p.id;render()};$('#rp').append(b)});
+    const b=document.createElement('button');b.className='chip pc'+((F.sp?F.ps.includes(p.id):F.p===p.id)?' on':'');b.textContent=p.nom;b.onclick=()=>{if(F.sp)F.ps=F.ps.includes(p.id)?F.ps.filter(x=>x!==p.id):[...F.ps,p.id];else F.p=p.id;render()};$('#rp').append(b)});
   const np=document.createElement('button');np.className='chip g';np.textContent='+ personne';
   np.onclick=()=>{const n=prompt('Nom');if(n){const o={id:uid(),nom:n,notes:'',champs:[]};F.p=o.id;put('Personnes',o)}};$('#rp').append(np);
   [['dm','On me doit'],['jd','Je dois']].forEach(([k,l])=>{const b=document.createElement('button');b.className='pc'+(F.s===k?' on':'');b.style.flex=1;b.textContent=l;b.onclick=()=>{F.s=k;render()};$('#rs').append(b)});
+  const sp=document.createElement('button');sp.className='pc'+(F.sp?' on':'');sp.style.flex=1;sp.textContent='Partager';sp.onclick=()=>{F.sp=!F.sp;F.ps=F.sp&&F.p?[F.p]:[];render()};$('#rs').append(sp);
   [...new Set(R.map(r=>r.motif).filter(Boolean))].forEach(m=>{const o=document.createElement('option');o.value=m;$('#mots').append(o)});
-  $('#rok').onclick=()=>{const m=parseFloat(String(F.m).replace(',','.'));
-    if(!(m>0)||!F.p)return alert('Indique un montant et choisis une personne.');
-    const o={id:uid(),personneId:F.p,montant:m,sens:F.s,motif:F.mo.trim(),date:today(),paye:0};
-    F.m='';F.mo='';F.p=null;put('Remboursements',o);$('#rm').focus()};
+  $('#rok').onclick=()=>{
+    const q=parseQuick(F.mo);if(q){F.m=q.m;F.mo=q.mo;if(q.p){F.p=q.p;F.sp=false}}
+    const m=parseFloat(String(F.m).replace(',','.')),ids=F.sp?F.ps:[F.p];
+    if(!(m>0)||!ids.length||!ids[0])return alert('Indique un montant et choisis au moins une personne.');
+    const mt=F.sp?Math.round(m/(ids.length+1)*100)/100:m;
+    ids.forEach((id,k)=>{const o={id:uid(),personneId:id,montant:mt,sens:F.sp?'dm':F.s,motif:F.mo.trim(),date:today(),paye:0,updatedAt:Date.now()+k,dirty:1};S.rows.Remboursements[o.id]=o});
+    F.m='';F.mo='';F.p=null;F.ps=[];F.sp=false;save();render();sync();$('#rm').focus()};
   const sm=document.createElement('ul');sm.className='l';
   Object.entries(net).filter(([,x])=>Math.abs(x)>.004).forEach(([id,x])=>{const li=document.createElement('li');li.innerHTML='<span class="t"></span><b></b>';
     li.children[0].textContent=x>0?nm(id)+' te doit':'Tu dois à '+nm(id);li.children[1].textContent=eur(Math.abs(x));li.children[1].className=x>0?'pos':'neg';sm.append(li)});
@@ -105,9 +116,64 @@ function rembRender(v){
     bp.hidden=bs.hidden=x<=.004;
     bp.onclick=()=>{const a=prompt('Montant remboursé (€)',String(x).replace('.',','));if(a===null)return;const n=parseFloat(a.replace(',','.'));if(n>0){r.paye=Math.min(+r.montant,(+r.paye||0)+n);put('Remboursements',r)}};
     bs.onclick=()=>{r.paye=+r.montant;put('Remboursements',r)};bx.onclick=()=>del('Remboursements',r);
+    let x0=0;li.ontouchstart=e=>x0=e.touches[0].clientX;li.ontouchend=e=>{if(x>.004&&e.changedTouches[0].clientX-x0>90){r.paye=+r.montant;put('Remboursements',r)}};
     ul.append(li)});
   v.append(ul);
   const a=document.createElement('button');a.className='g';a.textContent=rarch?'Masquer les soldés':'Voir les soldés';a.onclick=()=>{rarch=!rarch;render()};v.append(a);
+}
+
+const CAT=['prix','lien','image','magasin','taille','goûts','anniversaire'];
+const num=s=>parseFloat(String(s).replace(',','.').replace(/[^\d.]/g,''))||0;
+const norm=s=>s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
+function newIdea(pid,txt,url){
+  url=url||(/^https?:\/\//.test(txt)?txt:'');
+  const o={id:uid(),titre:txt,personneId:pid,notes:'',statut:0,champs:url?[{k:'lien',v:url}]:[]};
+  put('Idees',o);if(url)enrich(o.id,url,txt);
+}
+async function enrich(id,url,t0){
+  if(!S.cfg||!navigator.onLine)return;
+  try{const m=await call({action:'meta',sheet:S.cfg.u,token:S.cfg.t,url}),o=S.rows.Idees[id];if(!o)return;
+    if(m.title&&(o.titre===url||o.titre===t0&&/^https?:/.test(t0)))o.titre=m.title;
+    o.champs=o.champs||[];[['prix',m.price],['image',m.image]].forEach(([k,v])=>{if(v&&!o.champs.some(c=>c.k===k))o.champs.push({k,v})});
+    put('Idees',o)}catch(e){}
+}
+function parseQuick(t){
+  const m=t.trim().match(/^(\d+(?:[.,]\d+)?)\s*€?\s*(.*)$/);if(!m)return null;
+  const ws=m[2].split(/\s+/).filter(Boolean),P=live('Personnes');let p=null;
+  const k=ws.findIndex(w=>P.some(x=>norm(x.nom)===norm(w)));
+  if(k>=0){p=P.find(x=>norm(x.nom)===norm(ws[k])).id;ws.splice(k,1)}
+  return{m:m[1],p,mo:ws.join(' ')};
+}
+function shareRender(v){
+  $('#h').textContent='Nouvelle idée';
+  const d=document.createElement('div');d.className='a';d.innerHTML='<p class="m"></p><div class="f wrap"></div><button class="g">Annuler</button>';
+  d.querySelector('p').textContent='Pour qui ? '+(SH.title||SH.url);
+  live('Personnes').sort((a,b)=>a.nom.localeCompare(b.nom)).forEach(p=>{const b=document.createElement('button');b.className='chip pc';b.textContent=p.nom;
+    b.onclick=()=>{const s=SH;SH=null;V=p.id;T='c';newIdea(p.id,s.title||s.url,s.url)};d.children[1].append(b)});
+  d.children[2].onclick=()=>{SH=null;render()};v.append(d);
+}
+function occRender(v){
+  $('#h').textContent='Occasions';
+  const nm=id=>(S.rows.Personnes[id]||{}).nom||'';
+  const fm=document.createElement('div');fm.className='a';
+  fm.innerHTML='<input id="on" placeholder="Occasion (ex. Anniversaire)" style="margin-top:14px"><div class="f"><input id="od" type="date" style="flex:1"><input id="ob" inputmode="decimal" placeholder="Budget (€)" style="flex:1"></div><div class="f"><select id="op" style="flex:1;padding:10px;border-radius:10px"><option value="">Personne (optionnel)</option></select><label class="m"><input id="oa" type="checkbox" style="width:auto"> chaque année</label></div><p style="margin:10px 0 0"><button id="ook">Ajouter</button></p>';
+  v.append(fm);
+  live('Personnes').sort((a,b)=>a.nom.localeCompare(b.nom)).forEach(p=>{const o=document.createElement('option');o.value=p.id;o.textContent=p.nom;$('#op').append(o)});
+  $('#ook').onclick=()=>{const n=$('#on').value.trim(),d=$('#od').value;if(!n||!d)return alert('Indique un nom et une date.');
+    put('Occasions',{id:uid(),nom:n,date:+d.replace(/-/g,''),personneId:$('#op').value,budget:num($('#ob').value),annuel:$('#oa').checked?1:0})};
+  const days=o=>{const t=new Date(Math.floor(o.date/10000),Math.floor(o.date/100)%100-1,o.date%100),n=new Date();n.setHours(0,0,0,0);
+    if(+o.annuel)while(t<n)t.setFullYear(t.getFullYear()+1);return Math.round((t-n)/864e5)};
+  const px=i=>num(((i.champs||[]).find(c=>c.k==='prix')||{}).v);
+  const ul=document.createElement('ul');ul.className='l';
+  live('Occasions').map(o=>({o,d:days(o)})).filter(x=>x.d>=0).sort((a,b)=>a.d-b.d).forEach(({o,d})=>{
+    const li=document.createElement('li');li.innerHTML='<div class="t"><div></div><div class="m"></div></div><b></b><button class="g">×</button>';
+    li.querySelector('.t div').textContent=o.nom+(o.personneId?' · '+nm(o.personneId):'');
+    const I=o.personneId?live('Idees').filter(i=>i.personneId===o.personneId):[],sp=I.filter(i=>i.statut>=1).reduce((a,i)=>a+px(i),0);
+    li.querySelector('.m').textContent=I.length?I.filter(i=>i.statut<2).length+' idée(s) en cours · '+eur(sp)+(o.budget?' / '+eur(+o.budget):' dépensés'):(o.budget?'Budget '+eur(+o.budget):'');
+    li.querySelector('b').textContent=d===0?'Aujourd’hui':'dans '+d+' j';
+    li.querySelector('button').onclick=()=>del('Occasions',o);ul.append(li)});
+  if(!ul.children.length)ul.innerHTML='<li class="m">Aucune occasion à venir.</li>';
+  v.append(ul);
 }
 function render(){
   const v=$('#v');v.innerHTML='';$('#sh').hidden=!S.cfg;$('#ai').textContent=H?'Retour':'Aide';
@@ -116,7 +182,9 @@ function render(){
   if(!S.cfg){$('#h').textContent='Connecter un Sheet';
     v.innerHTML='<p class="m">Colle le lien de ton Google Sheet, partagé en édition avec le compte du service.</p><input id="u" placeholder="https://docs.google.com/spreadsheets/d/…"><p><button id="go">Connecter</button></p>';
     $('#go').onclick=async()=>{const u=$('#u').value.trim();try{const r=await call({action:'init',sheet:u});S.cfg={u,t:r.token};save();render();sync()}catch(e){alert('Connexion impossible : '+e)}};return}
+  if(SH)return shareRender(v);
   if(T==='r')return rembRender(v);
+  if(T==='o')return occRender(v);
   if(!V){$('#h').textContent='Cadeaux';
     const ul=document.createElement('ul');ul.className='l';
     live('Personnes').sort((a,b)=>a.nom.localeCompare(b.nom)).forEach(p=>{
@@ -133,18 +201,19 @@ function render(){
   const ul=document.createElement('ul');ul.className='l';
   live('Idees').filter(i=>i.personneId===p.id&&(arch||i.statut<2)).forEach(i=>{
     const li=document.createElement('li');li.className='col';
-    li.innerHTML='<div class="f" style="margin:0"><span class="chip" role="button"></span><b class="t" style="flex:1;font-weight:500"></b><button class="g">×</button></div><textarea rows="1" placeholder="Notes"></textarea>';
+    li.innerHTML='<div class="f" style="margin:0"><span class="chip" role="button"></span><b class="t" style="flex:1;font-weight:500"></b><button class="g">×</button><button class="g" data-g>Groupé</button></div><textarea rows="1" placeholder="Notes"></textarea>';
     const c=li.querySelector('.chip');c.textContent=ST[i.statut];c.style.background=CH[i.statut];
     c.onclick=()=>{i.statut=(i.statut+1)%3;put('Idees',i)};
     li.querySelector('b').textContent=i.titre;li.querySelector('button').onclick=()=>del('Idees',i);
+    li.querySelector('[data-g]').onclick=()=>{const px=(i.champs||[]).find(c=>c.k==='prix');T='r';F.sp=true;F.ps=[];F.p=null;F.m=px?String(num(px.v)):'';F.mo=i.titre;render();$('#rm').focus()};
     const ta=li.querySelector('textarea');ta.value=i.notes||'';ta.onchange=()=>{i.notes=ta.value;put('Idees',i)};
     li.append(fields('Idees',i));ul.append(li)});
-  v.append(ul);add(v,'Ajouter une idée',titre=>put('Idees',{id:uid(),titre,personneId:p.id,notes:'',statut:0,champs:[]}));
+  v.append(ul);add(v,'Ajouter une idée (ou coller un lien)',t=>newIdea(p.id,t));
   const a=document.createElement('button');a.className='g';a.textContent=arch?'Masquer l’archive':'Voir l’archive (offerts)';a.onclick=()=>{arch=!arch;render()};v.append(a);
 }
 function add(v,ph,fn){const i=document.createElement('input');i.placeholder=ph;
   i.onkeydown=e=>{if(e.key==='Enter'&&i.value.trim()){fn(i.value.trim());}};v.append(i)}
-document.querySelectorAll('#nav button').forEach(b=>b.onclick=()=>{T=b.dataset.t;render();if(T==='r')$('#rm').focus()});
+document.querySelectorAll('#nav button').forEach(b=>b.onclick=()=>{T=b.dataset.t;SH=null;render();if(T==='r')$('#rm').focus()});
 $('#ai').onclick=()=>{H=!H;render()};
 $('#sh').onclick=async()=>{const l=location.origin+location.pathname+'#cfg='+btoa(JSON.stringify(S.cfg));
   if(navigator.share)try{await navigator.share({title:'Cadeaux',url:l});return}catch(e){}
@@ -153,6 +222,8 @@ $('#sh').onclick=async()=>{const l=location.origin+location.pathname+'#cfg='+bto
   S=(await kv('get','state'))||S;
   const m=location.hash.match(/^#cfg=(.+)/);
   if(m){try{S.cfg=JSON.parse(atob(m[1]));save()}catch(e){}history.replaceState(null,'',location.pathname)}
+  const sq=new URLSearchParams(location.search),um=((sq.get('url')||'')+' '+(sq.get('text')||'')).match(/https?:\/\/\S+/);
+  if(um||sq.get('title')){SH={url:um?um[0]:'',title:sq.get('title')||(sq.get('text')||'').replace(/https?:\/\/\S+/,'').trim()};history.replaceState(null,'',location.pathname)}
   render();sync();   // affichage local immédiat, mise à jour cloud en arrière-plan
   addEventListener('online',sync);document.addEventListener('visibilitychange',()=>!document.hidden&&sync());
   if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js');
