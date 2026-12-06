@@ -96,8 +96,8 @@ function sync_(ss, r) {
   return res;
 }
 
-// \u00c0 ex\u00e9cuter UNE fois dans l'\u00e9diteur Apps Script (menu Ex\u00e9cuter) pour autoriser l'acc\u00e8s r\u00e9seau, puis red\u00e9ployer une nouvelle version.
-function autoriser_() { UrlFetchApp.fetch('https://example.com'); }
+// Fonction publique (sans _ final) : \u00e0 ex\u00e9cuter UNE fois dans l'\u00e9diteur Apps Script (menu Ex\u00e9cuter) pour autoriser l'acc\u00e8s r\u00e9seau, puis red\u00e9ployer une nouvelle version.
+function autoriser() { UrlFetchApp.fetch('https://example.com'); }
 
 // Extraction d'infos produit (titre, image, prix) depuis un lien
 function meta_(url) {

@@ -419,15 +419,21 @@
 <h3>Occasions</h3><p>Crée une occasion (Noël…) et coche les personnes concernées. Associe chaque idée à l’occasion depuis sa fiche (liste « Occasion »). En ouvrant l’occasion, tu vois pour chaque personne une barre empilée (idées, acheté, offert), un résumé global et les personnes pour qui il reste à acheter un cadeau.</p>
 <h3>Ajout rapide et liens</h3><p>Depuis une autre app, « Partager » vers Cadeaux (sur Android, une fois l’app installée) puis choisis la personne. Coller un lien dans « Ajouter une idée » fait la même chose : le titre, l’image et le prix sont récupérés en arrière-plan quand tu es connecté.</p>
 <h3>Autre appareil</h3><p>L’icône de partage en haut partage un lien de configuration contenant l’adresse du Sheet et le jeton. Ouvre-le sur l’autre appareil pour le connecter. Ne le partage qu’avec toi-même.</p>
-<h3>Conflits</h3><p>Si une même ligne est modifiée sur deux appareils, la modification la plus récente gagne.</p></div>`;
+<h3>Conflits</h3><p>Si une même ligne est modifiée sur deux appareils, la modification la plus récente gagne.</p><p class="m">Version de l’app : 2026-12-06-b</p></div>`;
     const save = () => kv('set', 'state', S);
     const live = t => Object.values(S.rows[t]).filter(o => !o.deleted);
     function put(t, o) { o.updatedAt = Date.now(); o.dirty = 1; S.rows[t][o.id] = o; save(); render(); sync() }
     const del = (t, o) => confirm('Supprimer ?') && put(t, { ...o, deleted: 1 });
     const dot = c => $('#d').className = c;
-    async function call(b) { const r = await (await fetch(API, { method: 'POST', body: JSON.stringify(b) })).json(); if (r.error) throw r.error; return r }
+    const apiUrl = () => (S.cfg && S.cfg.a) || (/^https:\/\/script\.google\.com\/.+\/exec/.test(API) ? API : '');
+    async function call(b) {
+      let r;
+      try { r = await (await fetch(b.api || apiUrl(), { method: 'POST', body: JSON.stringify(b) })).json() }
+      catch (e) { throw e instanceof TypeError ? 'impossible de joindre le script (URL du déploiement incorrecte, ou autorisation à renouveler dans Apps Script)' : e }
+      if (r.error) throw r.error; return r
+    }
     async function sync() {
-      if (!S.cfg || busy || !navigator.onLine) return; busy = true;
+      if (!S.cfg || !apiUrl() || busy || !navigator.onLine) return; busy = true;
       try {
         const ch = []; for (const t in S.rows) for (const o of Object.values(S.rows[t])) if (o.dirty) { const { dirty, ...row } = o; ch.push({ t, row: { ...row, champs: JSON.stringify(row.champs || []) } }) }
         const r = await call({ action: 'sync', sheet: S.cfg.u, token: S.cfg.t, since: S.since, changes: ch });
@@ -634,10 +640,14 @@
       const v = $('#v'); v.innerHTML = ''; $('#sh').hidden = !S.cfg; $('#ai').innerHTML = ic(H ? 'back' : 'help');
       $('#nav').hidden = !S.cfg; document.querySelectorAll('#nav button').forEach(b => b.classList.toggle('on', b.dataset.t === T));
       if (H) { $('#h').textContent = 'Aide'; v.innerHTML = AIDE; return }
-      if (!S.cfg) {
-        $('#h').textContent = 'Connecter un Sheet';
-        v.innerHTML = '<p class="m">Colle le lien de ton Google Sheet, partagé en édition avec le compte du service.</p><input id="u" placeholder="https://docs.google.com/spreadsheets/d/…"><p><button id="go">Connecter</button></p>';
-        $('#go').onclick = async () => { const u = $('#u').value.trim(); try { const r = await call({ action: 'init', sheet: u }); S.cfg = { u, t: r.token }; save(); render(); sync() } catch (e) { alert('Connexion impossible : ' + e) } }; return
+      if (!S.cfg || !apiUrl()) {
+        $('#h').textContent = 'Connexion'; const c = S.cfg || {};
+        v.innerHTML = '<div class="a"><p class="m">Adresse du déploiement Apps Script (se termine par /exec)</p><input id="ua" placeholder="https://script.google.com/macros/s/…/exec"><p class="m">Lien de ton Google Sheet, partagé en édition avec le compte du service</p><input id="u" placeholder="https://docs.google.com/spreadsheets/d/…"><p class="m">Jeton (onglet Config, cellule B1) — seulement si le Sheet est déjà configuré</p><input id="ut" placeholder="Jeton"><p><button id="go">' + ic('check', 18) + 'Connecter</button></p></div>';
+        $('#ua').value = c.a || (/^https:\/\/script\.google\.com/.test(API) ? API : ''); $('#u').value = c.u || ''; $('#ut').value = c.t || '';
+        $('#go').onclick = async () => {
+          const a = $('#ua').value.trim(), u = $('#u').value.trim(), t = $('#ut').value.trim();
+          try { const r = await call({ action: 'init', sheet: u, token: t, api: a }); S.cfg = { u, t: r.token, a }; await save(); render(); sync() } catch (e) { alert('Connexion impossible : ' + e) }
+        }; return
       }
       if (SH) return shareRender(v);
       if (T === 'r') return rembRender(v);
@@ -710,7 +720,7 @@
       if (um || sq.get('title')) { SH = { url: um ? um[0] : '', title: sq.get('title') || (sq.get('text') || '').replace(/https?:\/\/\S+/, '').trim() }; history.replaceState(null, '', location.pathname) }
       render(); sync();   // affichage local immédiat, mise à jour cloud en arrière-plan
       addEventListener('online', sync); document.addEventListener('visibilitychange', () => !document.hidden && sync());
-      if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');
+      if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).then(r => r.update());
     })();
   </script>
 </body>
