@@ -201,6 +201,109 @@
       color: var(--bg)
     }
 
+    #nav button {
+      padding: 11px 13px
+    }
+
+    .st {
+      width: 38px;
+      height: 38px;
+      border-radius: 50%;
+      padding: 0;
+      flex: none;
+      color: var(--ink)
+    }
+
+    .seg {
+      display: flex;
+      gap: 4px;
+      background: var(--card);
+      padding: 4px;
+      border-radius: 12px;
+      margin: 10px 0
+    }
+
+    .seg button {
+      flex: 1;
+      background: transparent;
+      color: var(--mut);
+      padding: 8px 4px;
+      font-size: .85rem
+    }
+
+    .seg button.on {
+      background: var(--acc);
+      color: var(--bg)
+    }
+
+    .bar {
+      display: flex;
+      height: 10px;
+      border-radius: 99px;
+      overflow: hidden;
+      background: var(--line)
+    }
+
+    .bar i {
+      display: block;
+      height: 100%
+    }
+
+    .s0 {
+      background: #e0a43a
+    }
+
+    .s1 {
+      background: #2f9e8f
+    }
+
+    .s2 {
+      background: #6c7bd1
+    }
+
+    .s3 {
+      background: #d4506a
+    }
+
+    .dt {
+      display: inline-block;
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      margin: 0 4px 0 10px
+    }
+
+    #toast {
+      position: fixed;
+      left: 50%;
+      transform: translateX(-50%);
+      bottom: calc(88px + env(safe-area-inset-bottom));
+      background: var(--ink);
+      color: var(--bg);
+      padding: 8px 14px;
+      border-radius: 14px;
+      z-index: 6;
+      font-size: .9rem;
+      max-width: 90%;
+      text-align: center
+    }
+
+    .ti {
+      flex: 1;
+      min-width: 0;
+      border: 0 !important;
+      background: transparent !important;
+      font-weight: 500
+    }
+
+    .th {
+      width: 100%;
+      max-height: 160px;
+      object-fit: cover;
+      border-radius: 10px;
+      margin-top: 6px
+    }
+
     #nav button span {
       display: none;
       font-size: .9rem
@@ -268,7 +371,8 @@
         aria-label="Aide"></button><button class="g ib" id="sh" aria-label="Partager la configuration" hidden></button>
     </header>
     <nav id="nav" hidden><button data-t="c" aria-label="Cadeaux"></button><button data-t="r"
-        aria-label="Remboursements"></button><button data-t="o" aria-label="Occasions"></button></nav>
+        aria-label="Remboursements"></button><button data-t="o" aria-label="Occasions"></button><button data-t="u"
+        aria-label="Contacts"></button></nav>
     <div id="v"></div>
   </main>
   <script>
@@ -289,24 +393,30 @@
       plus: '<path d="M5 12h14"/><path d="M12 5v14"/>',
       archive: '<rect width="20" height="5" x="2" y="3" rx="1"/><path d="M4 8v11a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8"/><path d="M10 12h4"/>',
       in: '<path d="M17 7 7 17"/><path d="M17 17H7V7"/>',
-      out: '<path d="M7 7h10v10"/><path d="M7 17 17 7"/>'
+      out: '<path d="M7 7h10v10"/><path d="M7 17 17 7"/>',
+      bulb: '<path d="M15 14c.2-1 .7-1.7 1.5-2.5 1-.9 1.5-2.2 1.5-3.5A6 6 0 0 0 6 8c0 1 .2 2.2 1.5 3.5.7.7 1.3 1.5 1.5 2.5"/><path d="M9 18h6"/><path d="M10 22h4"/>',
+      bag: '<path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4Z"/><path d="M3 6h18"/><path d="M16 10a4 4 0 0 1-8 0"/>',
+      user: '<path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/>',
+      cake: '<path d="M20 21v-8a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8"/><path d="M4 16s.5-1 2-1 2.5 2 4 2 2.5-2 4-2 2.5 2 4 2 2-1 2-1"/><path d="M2 21h20"/><path d="M7 8v3"/><path d="M12 8v3"/><path d="M17 8v3"/>',
+      sync: '<path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M8 16H3v5"/>'
     };
     const ic = (n, s = 20) => '<svg width="' + s + '" height="' + s + '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + P[n] + '</svg>';
     const ST = ['Idée', 'Acheté', 'Offert'], CH = ['var(--c0)', 'var(--c1)', 'var(--c2)'];
     const $ = s => document.querySelector(s), uid = () => crypto.randomUUID();
     const db = new Promise(r => { const q = indexedDB.open('cadeaux', 1); q.onupgradeneeded = () => q.result.createObjectStore('kv'); q.onsuccess = () => r(q.result) });
     const kv = async (m, k, v) => { const d = await db; return new Promise(r => { const o = d.transaction('kv', m === 'get' ? 'readonly' : 'readwrite').objectStore('kv'); const q = m === 'get' ? o.get(k) : o.put(v, k); q.onsuccess = () => r(q.result) }) };
-    let S = { cfg: null, rows: { Personnes: {}, Idees: {}, Remboursements: {}, Occasions: {} }, since: 0 }, V = null, arch = false, busy = false, H = false, T = 'c', rarch = false, F = { m: '', p: null, s: 'dm', mo: '', sp: false, ps: [] }, SH = null;
+    let S = { cfg: null, rows: { Personnes: {}, Idees: {}, Remboursements: {}, Occasions: {} }, since: 0 }, V = null, arch = false, busy = false, H = false, T = 'c', rarch = false, F = { m: '', p: null, s: 'dm', mo: '', sp: false, ps: [] }, SH = null, IT = 0, O = null, OF = [];
     const AIDE = `<div class="a"><h3>Navigation</h3><p>La barre flottante en bas passe de Cadeaux à Remboursements et Occasions. Le point en haut indique l’état de la synchronisation.</p><h3>Comment ça marche</h3><p>Tes données sont stockées sur l’appareil : l’app s’ouvre instantanément et fonctionne sans réseau. Dès que la connexion revient, elle se synchronise avec ton Google Sheet en arrière-plan.</p>
 <h3>Le point de synchronisation</h3><p>Vert : à jour. Rouge : la dernière synchro a échoué (tes modifications restent sur l’appareil et seront renvoyées). Gris : pas encore synchronisé.</p>
-<h3>Personnes, idées, statuts</h3><p>Une fiche par personne, avec ses notes et ses idées. Le chip d’une idée passe d’Idée à Acheté puis Offert en le touchant ; les idées offertes sont archivées (bouton « Voir l’archive »).</p>
+<h3>Contacts et anniversaires</h3><p>L’onglet Contacts permet d’ajouter, modifier et supprimer les personnes, avec leur date d’anniversaire. Les prochains anniversaires sont listés en haut des Contacts, et ceux des 14 prochains jours aussi dans Cadeaux. Cadeaux n’affiche que les personnes qui ont au moins une idée.</p>
+<h3>Personnes, idées, statuts</h3><p>Une fiche par personne, avec ses notes et ses idées. Les onglets Idées / Achetés / Offerts filtrent la liste. L’icône ronde d’une idée (ampoule, sac, cadeau) change son statut au toucher, et son titre se modifie directement. Une image (champ « image » avec un lien direct) s’affiche sur l’idée ; l’icône de synchro relit les infos du lien.</p>
 <h3>Champs personnalisés</h3><p>« + champ » ajoute un champ (prix, lien, taille…) uniquement sur la fiche ou l’idée concernée.</p>
 <h3>Le Google Sheet</h3><p>Onglets Personnes et Idees : une ligne par élément. Config : le jeton secret, à ne pas partager. Aide : une explication détaillée des colonnes. Une suppression met deleted à 1 au lieu d’effacer la ligne.</p>
 <h3>Modifier le Sheet à la main</h3><p>Possible, mais l’app ne récupère que les lignes dont updatedAt est plus récent que sa dernière synchro : après une édition manuelle, mets à jour cette valeur.</p>
 <h3>Remboursements</h3><p>Onglet « Remboursements » : saisis un montant, touche la personne, choisis « On me doit » ou « Je dois », puis enregistre. Le sens choisi reste mémorisé. « Partiel » ajoute un paiement, « Soldé » règle le reste. Les soldes par personne s’affichent en haut.</p>
 <h3>Partager des frais ou un cadeau groupé</h3><p>Dans Remboursements, « Partager » permet de choisir plusieurs personnes : le montant est réparti à parts égales entre elles et toi, avec une ligne « On me doit » par personne. Le bouton « Groupé » d’une idée ouvre ce formulaire avec son prix et son titre.</p>
 <h3>Saisie en une ligne</h3><p>Dans le champ Motif, écris par exemple « 12,5 Léa resto » : le montant, la personne et le motif sont reconnus à l’enregistrement.</p>
-<h3>Occasions</h3><p>Anniversaires, Noël… avec compte à rebours, budget et dépenses (le champ « prix » des idées achetées de la personne). « Chaque année » les répète automatiquement.</p>
+<h3>Occasions</h3><p>Crée une occasion (Noël…) et coche les personnes concernées. Associe chaque idée à l’occasion depuis sa fiche (liste « Occasion »). En ouvrant l’occasion, tu vois pour chaque personne une barre empilée (idées, acheté, offert), un résumé global et les personnes pour qui il reste à acheter un cadeau.</p>
 <h3>Ajout rapide et liens</h3><p>Depuis une autre app, « Partager » vers Cadeaux (sur Android, une fois l’app installée) puis choisis la personne. Coller un lien dans « Ajouter une idée » fait la même chose : le titre, l’image et le prix sont récupérés en arrière-plan quand tu es connecté.</p>
 <h3>Autre appareil</h3><p>L’icône de partage en haut partage un lien de configuration contenant l’adresse du Sheet et le jeton. Ouvre-le sur l’autre appareil pour le connecter. Ne le partage qu’avec toi-même.</p>
 <h3>Conflits</h3><p>Si une même ligne est modifiée sur deux appareils, la modification la plus récente gagne.</p></div>`;
@@ -406,19 +516,22 @@
     const CAT = ['prix', 'lien', 'image', 'magasin', 'taille', 'goûts', 'anniversaire'];
     const num = s => parseFloat(String(s).replace(',', '.').replace(/[^\d.]/g, '')) || 0;
     const norm = s => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
-    function newIdea(pid, txt, url) {
+    function toast(m) { let t = $('#toast'); if (!t) { t = document.createElement('div'); t.id = 'toast'; document.body.append(t) } t.textContent = m; t.hidden = false; clearTimeout(t._t); t._t = setTimeout(() => t.hidden = true, 4000) }
+    function newIdea(pid, txt, url, occ) {
       url = url || (/^https?:\/\//.test(txt) ? txt : '');
-      const o = { id: uid(), titre: txt, personneId: pid, notes: '', statut: 0, champs: url ? [{ k: 'lien', v: url }] : [] };
+      const o = { id: uid(), titre: txt, personneId: pid, notes: '', statut: 0, occasion: occ || '', champs: url ? [{ k: 'lien', v: url }] : [] };
       put('Idees', o); if (url) enrich(o.id, url, txt);
     }
-    async function enrich(id, url, t0) {
-      if (!S.cfg || !navigator.onLine) return;
+    async function enrich(id, url, t0, loud) {
+      if (!S.cfg || !navigator.onLine) { loud && toast('Hors ligne : réessaie avec du réseau'); return }
       try {
         const m = await call({ action: 'meta', sheet: S.cfg.u, token: S.cfg.t, url }), o = S.rows.Idees[id]; if (!o) return;
+        if (m.code >= 400) throw 'le site refuse l’accès (' + m.code + ')';
         if (m.title && (o.titre === url || o.titre === t0 && /^https?:/.test(t0))) o.titre = m.title;
-        o.champs = o.champs || [];[['prix', m.price], ['image', m.image]].forEach(([k, v]) => { if (v && !o.champs.some(c => c.k === k)) o.champs.push({ k, v }) });
-        put('Idees', o)
-      } catch (e) { }
+        o.champs = o.champs || []; let n = 0;[['prix', m.price], ['image', m.image]].forEach(([k, v]) => { if (v && !o.champs.some(c => c.k === k)) { o.champs.push({ k, v }); n++ } });
+        put('Idees', o); toast(m.title || n ? 'Infos récupérées' : 'Aucune info trouvée sur cette page')
+      }
+      catch (e) { toast('Extraction impossible : ' + e) }
     }
     function parseQuick(t) {
       const m = t.trim().match(/^(\d+(?:[.,]\d+)?)\s*€?\s*(.*)$/); if (!m) return null;
@@ -437,30 +550,82 @@
       });
       d.children[2].onclick = () => { SH = null; render() }; v.append(d);
     }
-    function occRender(v) {
-      $('#h').textContent = 'Occasions';
-      const nm = id => (S.rows.Personnes[id] || {}).nom || '';
+    const px = i => num(((i.champs || []).find(c => c.k === 'prix') || {}).v);
+    const pp = o => { try { return JSON.parse(o.personnes || '[]') } catch (e) { return [] } };
+    const oids = o => [...new Set([...pp(o), ...(o.personneId ? [o.personneId] : [])])];
+    const nextBd = p => { if (!p.anniv) return null; const m = Math.floor(p.anniv / 100) % 100, d = p.anniv % 100, n = new Date(); n.setHours(0, 0, 0, 0); const t = new Date(n.getFullYear(), m - 1, d); if (t < n) t.setFullYear(t.getFullYear() + 1); return Math.round((t - n) / 864e5) };
+    function bdays(v, max) {
+      const L = live('Personnes').map(p => ({ p, d: nextBd(p) })).filter(x => x.d !== null && x.d <= max).sort((a, b) => a.d - b.d); if (!L.length) return;
+      const ul = document.createElement('ul'); ul.className = 'l';
+      L.forEach(({ p, d }) => {
+        const li = document.createElement('li'); li.innerHTML = ic('cake', 18) + '<span class="t"></span><b></b>';
+        li.children[1].textContent = p.nom; li.children[2].textContent = d === 0 ? 'Aujourd’hui' : 'dans ' + d + ' j'; li.children[2].className = d <= 7 ? 'neg' : 'pos'; ul.append(li)
+      });
+      v.append(ul);
+    }
+    function ctRender(v) {
+      $('#h').textContent = 'Contacts'; bdays(v, 60);
       const fm = document.createElement('div'); fm.className = 'a';
-      fm.innerHTML = '<input id="on" placeholder="Occasion (ex. Anniversaire)" style="margin-top:14px"><div class="f"><input id="od" type="date" style="flex:1"><input id="ob" inputmode="decimal" placeholder="Budget (€)" style="flex:1"></div><div class="f"><select id="op" style="flex:1;padding:10px;border-radius:10px"><option value="">Personne (optionnel)</option></select><label class="m"><input id="oa" type="checkbox" style="width:auto"> chaque année</label></div><p style="margin:10px 0 0"><button id="ook">' + ic('plus', 18) + 'Ajouter</button></p>';
+      fm.innerHTML = '<input id="cn" placeholder="Nom" style="margin-top:14px"><div class="f"><input id="cb" type="date" style="flex:1" aria-label="Anniversaire"><button id="cok">' + ic('plus', 18) + 'Ajouter</button></div>';
       v.append(fm);
-      live('Personnes').sort((a, b) => a.nom.localeCompare(b.nom)).forEach(p => { const o = document.createElement('option'); o.value = p.id; o.textContent = p.nom; $('#op').append(o) });
+      $('#cok').onclick = () => { const n = $('#cn').value.trim(); if (!n) return; const d = $('#cb').value; put('Personnes', { id: uid(), nom: n, notes: '', champs: [], anniv: d ? +d.replace(/-/g, '') : 0 }) };
+      const ul = document.createElement('ul'); ul.className = 'l';
+      live('Personnes').sort((a, b) => a.nom.localeCompare(b.nom)).forEach(p => {
+        const li = document.createElement('li'); li.innerHTML = '<input class="ti" aria-label="Nom"><input type="date" style="width:auto" aria-label="Anniversaire"><button class="g ib" aria-label="Supprimer">' + ic('trash', 18) + '</button>';
+        const [n, d, x] = li.children; n.value = p.nom; d.value = p.anniv ? String(p.anniv).replace(/^(\d{4})(\d{2})(\d{2})$/, '$1-$2-$3') : '';
+        n.onchange = () => { p.nom = n.value.trim() || p.nom; put('Personnes', p) }; d.onchange = () => { p.anniv = d.value ? +d.value.replace(/-/g, '') : 0; put('Personnes', p) }; x.onclick = () => del('Personnes', p); ul.append(li)
+      });
+      if (!ul.children.length) ul.innerHTML = '<li class="m">Aucun contact.</li>'; v.append(ul);
+    }
+    function occDetail(v) {
+      const o = S.rows.Occasions[O]; if (!o || o.deleted) { O = null; return render() }
+      $('#h').textContent = o.nom;
+      const top = document.createElement('div'); top.className = 'f'; top.innerHTML = '<button class="g ib" aria-label="Retour">' + ic('back') + '</button>'; top.firstChild.onclick = () => { O = null; render() }; v.append(top);
+      const I = live('Idees').filter(i => i.occasion === o.id);
+      const rows = oids(o).map(id => S.rows.Personnes[id]).filter(p => p && !p.deleted).map(p => { const c = [0, 1, 2].map(k => I.filter(i => i.personneId === p.id && i.statut === k).length); return { p, c, best: c[2] ? 2 : c[1] ? 1 : c[0] ? 0 : -1 } }).sort((a, b) => a.best - b.best || a.p.nom.localeCompare(b.p.nom));
+      const tot = rows.length, ready = rows.filter(r => r.best >= 1).length, spent = I.filter(i => i.statut >= 1).reduce((a, i) => a + px(i), 0);
+      const n4 = [-1, 0, 1, 2].map(b => rows.filter(r => r.best === b).length), lab = ['À trouver', 'Idée', 'Acheté', 'Offert'], cl = ['s3', 's0', 's1', 's2'];
+      const sm = document.createElement('div'); sm.className = 'a';
+      sm.innerHTML = '<h3>' + ready + ' / ' + tot + ' cadeaux prêts</h3><div class="bar">' + n4.map((n, k) => '<i class="' + cl[k] + '" style="width:' + (tot ? n / tot * 100 : 0) + '%"></i>').join('') + '</div><p class="m">' + lab.map((l, k) => '<span class="dt ' + cl[k] + '"></span>' + l + ' ' + n4[k]).join('') + '</p><p class="m">' + eur(spent) + (o.budget ? ' / ' + eur(+o.budget) : '') + ' dépensés' + (n4[0] + n4[1] ? ' · reste à acheter : ' + rows.filter(r => r.best < 1).map(r => r.p.nom).join(', ') : '') + '</p>';
+      v.append(sm);
+      const ul = document.createElement('ul'); ul.className = 'l';
+      rows.forEach(({ p, c, best }) => {
+        const t = c[0] + c[1] + c[2], li = document.createElement('li');
+        li.innerHTML = '<div class="t" style="min-width:0"><div></div><div class="bar" style="margin:6px 0 2px">' + c.map((n, k) => '<i class="s' + k + '" style="width:' + (t ? n / t * 100 : 0) + '%"></i>').join('') + '</div><div class="m"></div></div><button class="g ib" aria-label="Ajouter une idée">' + ic('plus', 18) + '</button>';
+        li.querySelector('.t div').textContent = p.nom;
+        const m = li.querySelector('.m'); m.textContent = (best < 0 ? 'À trouver' : lab[best + 1]) + (t ? ' · ' + c[0] + ' idée(s), ' + c[1] + ' acheté(s), ' + c[2] + ' offert(s)' : ''); if (best < 0) m.className = 'm neg';
+        li.querySelector('.t').onclick = () => { V = p.id; IT = best > 0 ? best : 0; T = 'c'; O = null; render() };
+        li.querySelector('button').onclick = () => { const x = prompt('Idée de cadeau pour ' + p.nom); if (x && x.trim()) newIdea(p.id, x.trim(), '', o.id) };
+        ul.append(li)
+      });
+      if (!rows.length) ul.innerHTML = '<li class="m">Aucune personne dans cette occasion.</li>';
+      v.append(ul);
+    }
+    function occRender(v) {
+      if (O) return occDetail(v);
+      $('#h').textContent = 'Occasions';
+      const fm = document.createElement('div'); fm.className = 'a';
+      fm.innerHTML = '<input id="on" placeholder="Occasion (ex. Noël)" style="margin-top:14px"><div class="f"><input id="od" type="date" style="flex:1"><input id="ob" inputmode="decimal" placeholder="Budget (€)" style="flex:1"></div><label class="m" style="display:block;margin:6px 0"><input id="oa" type="checkbox" style="width:auto"> chaque année</label><div class="m">Pour qui ?</div><div class="f wrap" id="oc"></div><p style="margin:10px 0 0"><button id="ook">' + ic('plus', 18) + 'Ajouter</button></p>';
+      v.append(fm);
+      live('Personnes').sort((a, b) => a.nom.localeCompare(b.nom)).forEach(p => {
+        const b = document.createElement('button'); b.className = 'chip pc' + (OF.includes(p.id) ? ' on' : ''); b.textContent = p.nom;
+        b.onclick = () => { OF = OF.includes(p.id) ? OF.filter(x => x !== p.id) : [...OF, p.id]; b.classList.toggle('on') }; $('#oc').append(b)
+      });
       $('#ook').onclick = () => {
         const n = $('#on').value.trim(), d = $('#od').value; if (!n || !d) return alert('Indique un nom et une date.');
-        put('Occasions', { id: uid(), nom: n, date: +d.replace(/-/g, ''), personneId: $('#op').value, budget: num($('#ob').value), annuel: $('#oa').checked ? 1 : 0 })
+        const ps = OF; OF = []; put('Occasions', { id: uid(), nom: n, date: +d.replace(/-/g, ''), personneId: '', budget: num($('#ob').value), annuel: $('#oa').checked ? 1 : 0, personnes: JSON.stringify(ps) })
       };
       const days = o => {
         const t = new Date(Math.floor(o.date / 10000), Math.floor(o.date / 100) % 100 - 1, o.date % 100), n = new Date(); n.setHours(0, 0, 0, 0);
         if (+o.annuel) while (t < n) t.setFullYear(t.getFullYear() + 1); return Math.round((t - n) / 864e5)
       };
-      const px = i => num(((i.champs || []).find(c => c.k === 'prix') || {}).v);
       const ul = document.createElement('ul'); ul.className = 'l';
       live('Occasions').map(o => ({ o, d: days(o) })).filter(x => x.d >= 0).sort((a, b) => a.d - b.d).forEach(({ o, d }) => {
         const li = document.createElement('li'); li.innerHTML = '<div class="t"><div></div><div class="m"></div></div><b></b><button class="g ib" aria-label="Supprimer">' + ic('trash', 18) + '</button>';
-        li.querySelector('.t div').textContent = o.nom + (o.personneId ? ' · ' + nm(o.personneId) : '');
-        const I = o.personneId ? live('Idees').filter(i => i.personneId === o.personneId) : [], sp = I.filter(i => i.statut >= 1).reduce((a, i) => a + px(i), 0);
-        li.querySelector('.m').textContent = I.length ? I.filter(i => i.statut < 2).length + ' idée(s) en cours · ' + eur(sp) + (o.budget ? ' / ' + eur(+o.budget) : ' dépensés') : (o.budget ? 'Budget ' + eur(+o.budget) : '');
+        const P2 = oids(o), got = P2.filter(id => live('Idees').some(i => i.occasion === o.id && i.personneId === id && i.statut >= 1)).length;
+        li.querySelector('.t div').textContent = o.nom; li.querySelector('.m').textContent = P2.length ? got + ' / ' + P2.length + ' cadeaux prêts' : (o.budget ? 'Budget ' + eur(+o.budget) : '');
         li.querySelector('b').textContent = d === 0 ? 'Aujourd’hui' : 'dans ' + d + ' j';
-        li.querySelector('button').onclick = () => del('Occasions', o); ul.append(li)
+        li.onclick = () => { O = o.id; render() }; li.querySelector('button').onclick = e => { e.stopPropagation(); del('Occasions', o) }; ul.append(li)
       });
       if (!ul.children.length) ul.innerHTML = '<li class="m">Aucune occasion à venir.</li>';
       v.append(ul);
@@ -477,42 +642,59 @@
       if (SH) return shareRender(v);
       if (T === 'r') return rembRender(v);
       if (T === 'o') return occRender(v);
+      if (T === 'u') return ctRender(v);
       if (!V) {
         $('#h').textContent = 'Cadeaux';
+        bdays(v, 14);
+        const IL = live('Idees'), has = new Set(IL.map(i => i.personneId)), PL = live('Personnes').sort((a, b) => a.nom.localeCompare(b.nom));
         const ul = document.createElement('ul'); ul.className = 'l';
-        live('Personnes').sort((a, b) => a.nom.localeCompare(b.nom)).forEach(p => {
-          const n = live('Idees').filter(i => i.personneId === p.id && i.statut < 2).length;
+        PL.filter(p => has.has(p.id)).forEach(p => {
+          const c = [0, 1, 2].map(k => IL.filter(i => i.personneId === p.id && i.statut === k).length);
           const li = document.createElement('li'); li.innerHTML = '<span class="t"></span><span class="m"></span>';
-          li.children[0].textContent = p.nom; li.children[1].textContent = n ? n + ' idée' + (n > 1 ? 's' : '') : '';
-          li.onclick = () => { V = p.id; render() }; ul.append(li)
+          li.children[0].textContent = p.nom; li.children[1].textContent = c[0] + ' idée' + (c[0] > 1 ? 's' : '') + ' · ' + c[1] + ' acheté' + (c[1] > 1 ? 's' : '');
+          li.onclick = () => { V = p.id; IT = 0; render() }; ul.append(li)
         });
-        v.append(ul); add(v, 'Ajouter une personne', nom => put('Personnes', { id: uid(), nom, notes: '', champs: [] })); return
+        if (!ul.children.length) ul.innerHTML = '<li class="m">Aucune idée pour l’instant.</li>';
+        v.append(ul);
+        const sel = document.createElement('select'); sel.style.cssText = 'width:100%;padding:10px;border-radius:10px';
+        sel.innerHTML = '<option value="">+ Nouvelle idée pour…</option>';
+        PL.forEach(p => { const o = document.createElement('option'); o.value = p.id; o.textContent = p.nom; sel.append(o) });
+        sel.onchange = () => { if (sel.value) { V = sel.value; IT = 0; render() } }; v.append(sel); return
       }
       const p = S.rows.Personnes[V]; if (!p || p.deleted) { V = null; return render() }
       $('#h').textContent = p.nom;
       const top = document.createElement('div'); top.className = 'f'; top.innerHTML = '<button class="g ib" aria-label="Retour" style="margin-right:auto">' + ic('back') + '</button><button class="g ib" aria-label="Supprimer">' + ic('trash') + '</button>';
       top.children[0].onclick = () => { V = null; render() }; top.children[1].onclick = () => del('Personnes', p); v.append(top);
       const nt = document.createElement('textarea'); nt.rows = 3; nt.placeholder = 'Notes'; nt.value = p.notes || ''; nt.onchange = () => { p.notes = nt.value; put('Personnes', p) }; v.append(nt, fields('Personnes', p));
+      const ALL = live('Idees').filter(i => i.personneId === p.id), cnt = k => ALL.filter(i => i.statut === k).length;
+      const sg = document.createElement('div'); sg.className = 'seg';
+      [['bulb', 'Idées'], ['bag', 'Achetés'], ['gift', 'Offerts']].forEach(([n, l], k) => { const b = document.createElement('button'); b.className = IT === k ? 'on' : ''; b.innerHTML = ic(n, 18) + l + ' ' + cnt(k); b.onclick = () => { IT = k; render() }; sg.append(b) });
+      v.append(sg);
       const ul = document.createElement('ul'); ul.className = 'l';
-      live('Idees').filter(i => i.personneId === p.id && (arch || i.statut < 2)).forEach(i => {
+      ALL.filter(i => i.statut === IT).forEach(i => {
         const li = document.createElement('li'); li.className = 'col';
-        li.innerHTML = '<div class="f" style="margin:0"><span class="chip" role="button"></span><b class="t" style="flex:1;font-weight:500"></b><button class="g ib" aria-label="Supprimer">' + ic('trash', 18) + '</button><button class="g ib" data-g aria-label="Cadeau groupé">' + ic('users', 18) + '</button></div><textarea rows="1" placeholder="Notes"></textarea>';
-        const c = li.querySelector('.chip'); c.textContent = ST[i.statut]; c.style.background = CH[i.statut];
-        c.onclick = () => { i.statut = (i.statut + 1) % 3; put('Idees', i) };
-        li.querySelector('b').textContent = i.titre; li.querySelector('button').onclick = () => del('Idees', i);
-        li.querySelector('[data-g]').onclick = () => { const px = (i.champs || []).find(c => c.k === 'prix'); T = 'r'; F.sp = true; F.ps = []; F.p = null; F.m = px ? String(num(px.v)) : ''; F.mo = i.titre; render(); $('#rm').focus() };
+        li.innerHTML = '<div class="f" style="margin:0;align-items:center"><button class="st"></button><input class="ti" placeholder="Titre"><button class="g ib" data-x aria-label="Récupérer les infos du lien" hidden>' + ic('sync', 18) + '</button><button class="g ib" data-g aria-label="Cadeau groupé">' + ic('users', 18) + '</button><button class="g ib" data-d aria-label="Supprimer">' + ic('trash', 18) + '</button></div><textarea rows="1" placeholder="Notes"></textarea>';
+        const sb = li.querySelector('.st'); sb.innerHTML = ic(['bulb', 'bag', 'gift'][i.statut], 20); sb.style.background = CH[i.statut]; sb.setAttribute('aria-label', ST[i.statut] + ' — toucher pour changer');
+        sb.onclick = () => { i.statut = (i.statut + 1) % 3; put('Idees', i) };
+        const ti = li.querySelector('.ti'); ti.value = i.titre; ti.onchange = () => { i.titre = ti.value.trim() || i.titre; put('Idees', i) };
+        const lk = (i.champs || []).find(c => c.k === 'lien' && /^https?:/.test(c.v || '')), xb = li.querySelector('[data-x]'); xb.hidden = !lk; if (lk) xb.onclick = () => enrich(i.id, lk.v, i.titre, true);
+        li.querySelector('[data-d]').onclick = () => del('Idees', i);
+        li.querySelector('[data-g]').onclick = () => { const px2 = (i.champs || []).find(c => c.k === 'prix'); T = 'r'; F.sp = true; F.ps = []; F.p = null; F.m = px2 ? String(num(px2.v)) : ''; F.mo = i.titre; render(); $('#rm').focus() };
+        const im = (i.champs || []).find(c => c.k === 'image' && /^https?:/.test(c.v || ''));
+        if (im) { const g = document.createElement('img'); g.className = 'th'; g.loading = 'lazy'; g.referrerPolicy = 'no-referrer'; g.alt = ''; g.src = im.v; g.onerror = () => g.remove(); li.insertBefore(g, li.children[1]) }
         const ta = li.querySelector('textarea'); ta.value = i.notes || ''; ta.onchange = () => { i.notes = ta.value; put('Idees', i) };
+        const OC = live('Occasions'); if (OC.length) { const s = document.createElement('select'); s.style.cssText = 'margin-top:6px;padding:8px;border-radius:10px;width:100%'; s.innerHTML = '<option value="">Occasion (aucune)</option>'; OC.forEach(o => { const e = document.createElement('option'); e.value = o.id; e.textContent = o.nom; s.append(e) }); s.value = i.occasion || ''; s.onchange = () => { i.occasion = s.value; put('Idees', i) }; li.append(s) }
         li.append(fields('Idees', i)); ul.append(li)
       });
-      v.append(ul); add(v, 'Ajouter une idée (ou coller un lien)', t => newIdea(p.id, t));
-      const a = document.createElement('button'); a.className = 'g'; a.innerHTML = ic('archive', 18) + (arch ? 'Masquer l’archive' : 'Archive'); a.onclick = () => { arch = !arch; render() }; v.append(a);
+      if (!ul.children.length) ul.innerHTML = '<li class="m">Rien ici.</li>';
+      v.append(ul); add(v, 'Ajouter une idée (ou coller un lien)', t => { IT = 0; newIdea(p.id, t) });
     }
     function add(v, ph, fn) {
       const i = document.createElement('input'); i.placeholder = ph;
       i.onkeydown = e => { if (e.key === 'Enter' && i.value.trim()) { fn(i.value.trim()); } }; v.append(i)
     }
     $('#sh').innerHTML = ic('share');
-    [['c', 'gift', 'Cadeaux'], ['r', 'wallet', 'Remboursements'], ['o', 'cal', 'Occasions']].forEach(([t, i, l]) => { document.querySelector('#nav [data-t="' + t + '"]').innerHTML = ic(i) + '<span>' + l + '</span>' });
+    [['c', 'gift', 'Cadeaux'], ['r', 'wallet', 'Remboursements'], ['o', 'cal', 'Occasions'], ['u', 'user', 'Contacts']].forEach(([t, i, l]) => { document.querySelector('#nav [data-t="' + t + '"]').innerHTML = ic(i) + '<span>' + l + '</span>' });
     document.querySelectorAll('#nav button').forEach(b => b.onclick = () => { T = b.dataset.t; SH = null; H = false; render(); if (T === 'r') $('#rm').focus() });
     $('#ai').onclick = () => { H = !H; render() };
     $('#sh').onclick = async () => {
