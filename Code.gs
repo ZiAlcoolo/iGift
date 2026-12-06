@@ -2,7 +2,7 @@
    Exécuter en tant que : moi / Accès : tout le monde. Copier l'URL /exec dans index.html (const API). */
 const TABLES = {
   Personnes: ['id','nom','notes','champs','updatedAt','deleted','anniv'],
-  Idees: ['id','titre','personneId','notes','statut','champs','updatedAt','deleted','occasion'],
+  Idees: ['id','titre','personneId','notes','statut','champs','updatedAt','deleted','occasion','medias'],
   Remboursements: ['id','personneId','montant','sens','motif','date','paye','updatedAt','deleted'],
   Occasions: ['id','nom','date','personneId','budget','annuel','updatedAt','deleted','personnes']
 };
@@ -19,7 +19,7 @@ const AIDE = [
   'Personnes : une ligne par destinataire (id, nom, notes, champs, updatedAt, deleted).',
   'Idees : une ligne par id\u00e9e (id, titre, personneId, notes, statut, champs, updatedAt, deleted). personneId renvoie \u00e0 l\u2019id d\u2019une personne. statut : 0 = Id\u00e9e, 1 = Achet\u00e9, 2 = Offert (archiv\u00e9).',
   'Remboursements : une ligne par remboursement. sens : dm = on me doit, jd = je dois. montant = somme totale, paye = d\u00e9j\u00e0 rembours\u00e9 (reste = montant - paye). date au format AAAAMMJJ. Un remboursement est sold\u00e9 quand paye = montant.',
-  'Colonnes ajout\u00e9es : anniv (Personnes, AAAAMMJJ), occasion (Idees, id de l\u2019occasion), personnes (Occasions, liste d\u2019id au format JSON).',
+  'Colonnes ajout\u00e9es : anniv (Personnes, AAAAMMJJ), occasion (Idees, id de l\u2019occasion), medias (Idees, liste JSON des photos : liens ou drive:ID), personnes (Occasions, liste d\u2019id au format JSON).',
   'Occasions : une ligne par occasion (nom, date AAAAMMJJ, personneId, budget, annuel : 1 = se r\u00e9p\u00e8te chaque ann\u00e9e).',
   'Config : contient le jeton secret (B1). Ne le partagez pas : sans lui, personne ne peut lire ni \u00e9crire dans ce Sheet via l\u2019application.',
   'Aide : cette page.',
@@ -39,7 +39,7 @@ const AIDE = [
   'CONFIDENTIALIT\u00c9',
   'Ce Sheet est partag\u00e9 en \u00e9dition avec le compte qui h\u00e9berge le service Apps Script : ce compte peut donc techniquement lire ces donn\u00e9es.',
   '',
-  'Version du guide : 4'
+  'Version du guide : 5'
 ];
 function aide_(ss) {
   const s = ss.getSheetByName('Aide') || ss.insertSheet('Aide');
@@ -71,6 +71,7 @@ function doPost(e) {
     if (!a || a.getRange(a.getLastRow(), 1).getValue() !== AIDE[AIDE.length - 1]) aide_(ss);
     if (r.action === 'init') return out_({ token });
     if (r.action === 'meta') return out_(meta_(r.url));
+    if (r.action === 'upload') return out_(upload_(r));
     return out_(sync_(ss, r));
   } catch (err) { return out_({ error: String(err) }); }
 }
@@ -97,7 +98,7 @@ function sync_(ss, r) {
 }
 
 // Fonction publique (sans _ final) : \u00e0 ex\u00e9cuter UNE fois dans l'\u00e9diteur Apps Script (menu Ex\u00e9cuter) pour autoriser l'acc\u00e8s r\u00e9seau, puis red\u00e9ployer une nouvelle version.
-function autoriser() { UrlFetchApp.fetch('https://example.com'); }
+function autoriser() { UrlFetchApp.fetch('https://example.com'); DriveApp.getRootFolder(); }
 
 // Extraction d'infos produit (titre, image, prix) depuis un lien
 function meta_(url) {
@@ -115,4 +116,19 @@ function meta_(url) {
     image: dec(og('og:image') || og('twitter:image')),
     price: og('product:price:amount') || og('og:price:amount') || m(/itemprop=["']price["'][^>]*content=["']([\d.,]+)/i) || m(/"price"\s*:\s*"?(\d+(?:[.,]\d+)?)/i)
   };
+}
+
+// Photos import\u00e9es depuis la PWA : dossier Drive d\u00e9di\u00e9 (cr\u00e9\u00e9 au premier envoi), lisibles par toute personne ayant le lien
+function folder_() {
+  const p = PropertiesService.getScriptProperties(), id = p.getProperty('MEDIA_FOLDER');
+  if (id) { try { return DriveApp.getFolderById(id); } catch (e) {} }
+  const it = DriveApp.getFoldersByName('iGift m\u00e9dias');
+  const f = it.hasNext() ? it.next() : DriveApp.createFolder('iGift m\u00e9dias');
+  p.setProperty('MEDIA_FOLDER', f.getId());
+  return f;
+}
+function upload_(r) {
+  const file = folder_().createFile(Utilities.newBlob(Utilities.base64Decode(r.data), r.mime || 'image/jpeg', r.name || 'photo.jpg'));
+  file.setSharing(DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.VIEW);
+  return { id: file.getId() };
 }
