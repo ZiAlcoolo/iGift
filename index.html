@@ -495,7 +495,7 @@
 <h3>Occasions</h3><p>Crée une occasion (Noël…) et coche les personnes concernées. Associe chaque idée à l’occasion depuis sa fiche (liste « Occasion »). En ouvrant l’occasion, tu vois pour chaque personne une barre empilée (idées, acheté, offert), un résumé global et les personnes pour qui il reste à acheter un cadeau.</p>
 <h3>Ajout rapide et liens</h3><p>Depuis une autre app, « Partager » vers Cadeaux (sur Android, une fois l’app installée) puis choisis la personne. Coller un lien dans « Ajouter une idée » fait la même chose : le titre, l’image et le prix sont récupérés en arrière-plan quand tu es connecté.</p>
 <h3>Autre appareil</h3><p>L’icône de partage en haut partage un lien de configuration contenant l’adresse du Sheet et le jeton. Ouvre-le sur l’autre appareil pour le connecter. Ne le partage qu’avec toi-même.</p>
-<h3>Conflits</h3><p>Si une même ligne est modifiée sur deux appareils, la modification la plus récente gagne.</p><p class="m">Version de l’app : 2026-12-06-c</p></div>`;
+<h3>Conflits</h3><p>Si une même ligne est modifiée sur deux appareils, la modification la plus récente gagne.</p><p class="m">Version de l’app : 2026-12-06-d</p></div>`;
     const save = () => kv('set', 'state', S);
     const live = t => Object.values(S.rows[t]).filter(o => !o.deleted);
     function put(t, o) { o.updatedAt = Date.now(); o.dirty = 1; S.rows[t][o.id] = o; save(); render(); sync() }
@@ -636,7 +636,7 @@
       o.onclick = e => { if (e.target === o || e.target.tagName === 'IMG') close() }; draw()
     }
     function thumbsFor(i) {
-      const w = document.createElement('div'); w.className = 'thumbs', items = [];
+      const w = document.createElement('div'), items = []; w.className = 'thumbs';
       const mk = (m, del) => ({ s: msrc(m, 240), f: msrc(m, 1600), u: m.startsWith('drive:') ? 'https://drive.google.com/file/d/' + m.slice(6) + '/view' : m, del });
       const imc = (i.champs || []).find(c => /^(image|photo|img)/i.test(c.k) && /^https?:\/\//.test((c.v || '').trim()));
       if (imc) items.push(mk(imc.v.trim(), () => { i.champs = i.champs.filter(c => c !== imc); put('Idees', i) }));
